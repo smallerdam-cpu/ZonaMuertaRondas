@@ -136,6 +136,12 @@ public class MapBootstrap : MonoBehaviour
     private void CreateBarricade(string objectName, Vector3 position, float rotationY)
     {
         GameObject barricadeObject = new GameObject(objectName);
+
+        // Ignore Raycast queda fuera del bake del NavMesh: asi el hueco de
+        // la barricada NO queda grabado en la malla y al romperse el paso
+        // se abre de verdad. Mientras vive, bloquea el NavMeshObstacle
+        // con carving; el collider sigue bloqueando al jugador.
+        barricadeObject.layer = LayerMask.NameToLayer("Ignore Raycast");
         barricadeObject.transform.SetParent(mapRoot);
         barricadeObject.transform.position = position;
         barricadeObject.transform.rotation = Quaternion.Euler(0f, rotationY, 0f);
@@ -162,6 +168,8 @@ public class MapBootstrap : MonoBehaviour
                 new Vector3(4f, 0.28f, 0.18f),
                 plankColor,
                 barricadeObject.transform);
+
+            plank.layer = LayerMask.NameToLayer("Ignore Raycast");
 
             // Las tablas son solo visuales; el bloqueo lo hace el padre.
             Collider plankCollider = plank.GetComponent<Collider>();
