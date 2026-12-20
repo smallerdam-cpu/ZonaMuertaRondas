@@ -83,6 +83,13 @@ Juego FPS de zombies por rondas en Unity, prototipo 100% jugable y optimizado. I
 
 PASO 1: configuración de repositorio, proyecto, carpetas, escenas y Main Camera.
 
+** Jugador
+
+-Assets/Scripts/PlayerController.cs: controlador FPS con CharacterController. Gira el cuerpo con mouse X, la cámara con mouse Y con límite vertical, mueve según la dirección que mira, aplica gravedad y salto, y ajusta cápsula y cámara al agacharse.
+-Hierarchy de Juego: Jugador con CharacterController y PlayerController; Main Camera como hija de Jugador; SueloProvisional para probar el movimiento antes del mapa del PASO 3.
+-Esc libera el cursor en pruebas y clic en la ventana lo vuelve a bloquear. La pausa real llega en el paso de menú y ajustes.
+
 ## Changelog
 
 - 2026-12-20: [PASO 1] Crear proyecto Zona Muerta: Rondas en Unity 2022.3.62f3, carpetas base, escenas Menu y Juego, Main Camera configurada, README y .gitignore.
+-2026-12-20: [PASO 1] Crear proyecto Zona Muerta: Rondas en Unity 2022.3.62f3, carpetas base, escenas Menu y Juego, Main Camera configurada, README y .gitignore.
