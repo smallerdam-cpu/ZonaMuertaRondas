@@ -48,30 +48,33 @@ public class MapBootstrap : MonoBehaviour
         CreateBarricades();
         CreateBuyZone();
         CreateSpawnPoints();
+        BuildNavMeshNow();
     }
 
-    // Construye NavMesh cuando el mapa ya existe.
-    private void Start()
+    // Construye el NavMesh en Awake, antes de que el pool cree zombies.
+    // Fuerza la configuracion por codigo para no depender del Inspector.
+    private void BuildNavMeshNow()
     {
         NavMeshSurface surface = GetComponent<NavMeshSurface>();
 
-        if (surface != null)
+        if (surface == null)
         {
-            surface.BuildNavMesh();
+            surface = gameObject.AddComponent<NavMeshSurface>();
         }
-        else
-        {
-            Debug.LogWarning("MapBootstrap: falta NavMeshSurface en el mismo GameObject.");
-        }
+
+        surface.collectObjects = CollectObjects.All;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.layerMask = ~(1 << LayerMask.NameToLayer("Ignore Raycast"));
+        surface.BuildNavMesh();
     }
 
-    // Crea el suelo principal de 44 por 44 metros.
+    // Crea el suelo principal de 56 por 56 metros, con area exterior para spawns.
     private void CreateFloor()
     {
         CreateBox(
             "Suelo",
             new Vector3(0f, -0.5f, 0f),
-            new Vector3(44f, 1f, 44f),
+            new Vector3(56f, 1f, 56f),
             new Color(0.16f, 0.17f, 0.18f),
             mapRoot);
     }
