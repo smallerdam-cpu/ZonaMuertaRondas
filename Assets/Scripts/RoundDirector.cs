@@ -6,6 +6,9 @@ using UnityEngine;
 // los zombies aparecen mas rapido y salen mas especiales.
 public class RoundDirector : MonoBehaviour
 {
+    // Acceso global para economia y tienda.
+    public static RoundDirector Instance { get; private set; }
+
     // Estados de la partida.
     private enum DirectorState
     {
@@ -72,6 +75,12 @@ public class RoundDirector : MonoBehaviour
         }
     }
 
+    // Registra el acceso global antes de que otros sistemas lo busquen.
+    private void Awake()
+    {
+        Instance = this;
+    }
+
     // Prepara la partida y escucha las bajas del pool.
     private void Start()
     {
@@ -123,7 +132,7 @@ public class RoundDirector : MonoBehaviour
         currentRound++;
         bossPending = currentRound % 5 == 0;
         bossSpawned = false;
-        zombiesToSpawn = 6 + currentRound * 4;
+        zombiesToSpawn = 10 + currentRound * 6;
 
         // En ronda de Jefe hay menos escolta para que el duelo respire.
         if (bossPending)

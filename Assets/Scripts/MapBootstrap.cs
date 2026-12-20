@@ -14,6 +14,7 @@ public class MapBootstrap : MonoBehaviour
     private readonly List<SpawnPoint> spawnPoints = new List<SpawnPoint>(); // Puntos de aparicion.
     private readonly List<Barricade> barricades = new List<Barricade>(); // Barricadas del mapa.
     private BuyZone buyZone; // Zona de compra.
+    private Vector3 vendingMachinePosition; // Posicion de la maquina expendedora.
     private Transform mapRoot; // Padre de todo lo creado por el mapa.
 
     // Lista de puntos donde pueden aparecer zombies.
@@ -34,6 +35,12 @@ public class MapBootstrap : MonoBehaviour
         get { return buyZone; }
     }
 
+    // Posicion de la maquina expendedora para la tienda.
+    public Vector3 VendingMachinePosition
+    {
+        get { return vendingMachinePosition; }
+    }
+
     // Crea el mapa antes de que empiece la partida.
     private void Awake()
     {
@@ -47,6 +54,7 @@ public class MapBootstrap : MonoBehaviour
         CreateCover();
         CreateBarricades();
         CreateBuyZone();
+        CreateVendingMachine();
         CreateSpawnPoints();
         BuildNavMeshNow();
     }
@@ -212,6 +220,53 @@ public class MapBootstrap : MonoBehaviour
         }
 
         buyZone = zoneObject.AddComponent<BuyZone>();
+    }
+
+    // Crea la maquina expendedora junto a la zona de compra.
+    // Ahi compra el jugador armas, municion y apoyo en cualquier momento.
+    private void CreateVendingMachine()
+    {
+        vendingMachinePosition = new Vector3(5f, 0f, -18f);
+
+        GameObject machine = new GameObject("MaquinaExpendedora");
+        machine.transform.SetParent(mapRoot);
+        machine.transform.position = vendingMachinePosition;
+        machine.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+
+        // Cuerpo principal rojo con collider para no atravesarla.
+        CreateBox(
+            "Cuerpo",
+            new Vector3(0f, 1.1f, 0f),
+            new Vector3(1.4f, 2.2f, 0.8f),
+            new Color(0.75f, 0.12f, 0.12f),
+            machine.transform);
+
+        // Pantalla verde brillante de frente.
+        GameObject screen = CreateBox(
+            "Pantalla",
+            new Vector3(0f, 1.45f, 0.43f),
+            new Vector3(1f, 0.8f, 0.06f),
+            new Color(0.2f, 0.95f, 0.45f),
+            machine.transform);
+        Destroy(screen.GetComponent<Collider>());
+
+        // Letrero amarillo arriba.
+        GameObject sign = CreateBox(
+            "Letrero",
+            new Vector3(0f, 2.35f, 0f),
+            new Vector3(1.6f, 0.3f, 0.9f),
+            new Color(1f, 0.8f, 0.15f),
+            machine.transform);
+        Destroy(sign.GetComponent<Collider>());
+
+        // Ranura de entrega abajo.
+        GameObject slot = CreateBox(
+            "Ranura",
+            new Vector3(0f, 0.45f, 0.43f),
+            new Vector3(0.9f, 0.5f, 0.06f),
+            new Color(0.08f, 0.08f, 0.1f),
+            machine.transform);
+        Destroy(slot.GetComponent<Collider>());
     }
 
     // Crea puntos de aparicion fuera de cada barricada y en esquinas.

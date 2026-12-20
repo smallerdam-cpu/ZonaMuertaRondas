@@ -84,6 +84,18 @@ public class WeaponController : MonoBehaviour
         get { return currentWeapon != null ? currentWeapon.ReserveAmmo : 0; }
     }
 
+    // Tipo del arma equipada para la tienda.
+    public WeaponType CurrentWeaponType
+    {
+        get { return currentWeapon != null ? currentWeapon.Type : WeaponType.Pistola; }
+    }
+
+    // True si el jugador ya posee esa arma.
+    public bool HasWeapon(WeaponType type)
+    {
+        return ownedWeapons.Exists(weapon => weapon.Type == type);
+    }
+
     // True mientras recarga.
     public bool IsReloading
     {

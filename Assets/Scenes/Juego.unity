@@ -483,6 +483,59 @@ MonoBehaviour:
   streakWindow: 4
   pressurePerKill: 0.05
   maxPressure: 2
+--- !u!1 &993668988
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 993668990}
+  - component: {fileID: 993668989}
+  m_Layer: 0
+  m_Name: 'Economia '
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &993668989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 993668988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37704f4cb5bbcdf4d8c782c8d2b924d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  startingMoney: 800
+  normalKillMoney: 60
+  specialKillMoney: 250
+  bossKillMoney: 1500
+  headshotBonusMoney: 40
+  normalKillPoints: 100
+  specialKillPoints: 300
+  bossKillPoints: 2000
+  headshotBonusPoints: 50
+--- !u!4 &993668990
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 993668988}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1524421423
 GameObject:
   m_ObjectHideFlags: 0
@@ -496,6 +549,7 @@ GameObject:
   - component: {fileID: 1524421424}
   - component: {fileID: 1524421427}
   - component: {fileID: 1524421428}
+  - component: {fileID: 1524421429}
   m_Layer: 0
   m_Name: Jugador
   m_TagString: Player
@@ -602,6 +656,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 100
   maxArmor: 100
+--- !u!114 &1524421429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524421423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca260ab640894ce48a655be79b78628b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  useDistance: 3.5
+  submachineGunPrice: 1200
+  shotgunPrice: 1800
+  riflePrice: 2700
+  sniperPrice: 3500
+  ammoPrice: 300
+  armorPrice: 500
+  medkitPrice: 400
+  repairPrice: 600
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -611,3 +686,4 @@ SceneRoots:
   - {fileID: 566932279}
   - {fileID: 937609691}
   - {fileID: 977546934}
+  - {fileID: 993668990}

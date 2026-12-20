@@ -1,0 +1,367 @@
+using UnityEngine;
+
+// Ventana de compra de la maquina expendedora.
+// Acercate a la maquina y pulsa E o B para abrirla en cualquier
+// momento, tambien a media ronda si te quedas sin municion.
+// Mientras esta abierta el juego se pausa. Va en el Jugador.
+public class ShopController : MonoBehaviour
+{
+    [Header("Maquina expendedora")]
+    [SerializeField] private float useDistance = 3.5f; // Distancia para poder comprar.
+
+    [Header("Precios de armas")]
+    [SerializeField] private int submachineGunPrice = 1200; // Subfusil.
+    [SerializeField] private int shotgunPrice = 1800; // Escopeta.
+    [SerializeField] private int riflePrice = 2700; // Rifle.
+    [SerializeField] private int sniperPrice = 3500; // Francotirador.
+
+    [Header("Precios de apoyo")]
+    [SerializeField] private int ammoPrice = 300; // Municion del arma equipada.
+    [SerializeField] private int armorPrice = 500; // +50 de armadura.
+    [SerializeField] private int medkitPrice = 400; // +50 de vida.
+    [SerializeField] private int repairPrice = 600; // Repara todas las barricadas.
+
+    private WeaponController weaponController; // Armas del jugador.
+    private PlayerHealth playerHealth; // Vida y armadura del jugador.
+    private bool isOpen; // True si la ventana esta abierta.
+    private string message = ""; // Aviso de la ultima compra.
+
+    // True si la tienda esta abierta, para otros sistemas.
+    public bool IsOpen
+    {
+        get { return isOpen; }
+    }
+
+    // Busca las referencias del propio jugador.
+    private void Awake()
+    {
+        weaponController = GetComponent<WeaponController>();
+        playerHealth = GetComponent<PlayerHealth>();
+    }
+
+    // Abre o cierra la tienda con E o B cerca de la maquina.
+    private void Update()
+    {
+        if (isOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.E) ||
+                Input.GetKeyDown(KeyCode.B) ||
+                Input.GetKeyDown(KeyCode.Escape))
+            {
+                CloseShop();
+            }
+
+            return;
+        }
+
+        if ((Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.B)) &&
+            IsNearVendingMachine())
+        {
+            OpenShop();
+        }
+    }
+
+    // True si el jugador esta junto a la maquina expendedora.
+    private bool IsNearVendingMachine()
+    {
+        if (MapBootstrap.Instance == null)
+        {
+            return false;
+        }
+
+        float distance = Vector3.Distance(
+            transform.position,
+            MapBootstrap.Instance.VendingMachinePosition);
+
+        return distance <= useDistance;
+    }
+
+    // Abre la ventana: pausa el juego y libera el cursor.
+    private void OpenShop()
+    {
+        isOpen = true;
+        message = "";
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    // Cierra la ventana: reanuda el juego y bloquea el cursor.
+    private void CloseShop()
+    {
+        isOpen = false;
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    // Compra un arma si alcanza el dinero.
+    private void BuyWeapon(WeaponType type, int price, string displayName)
+    {
+        if (weaponController == null || EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (weaponController.HasWeapon(type))
+        {
+            message = "Ya tienes " + displayName + ". Compra municion.";
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(price))
+        {
+            message = "Dinero insuficiente para " + displayName + ".";
+            return;
+        }
+
+        weaponController.GiveWeapon(type);
+        message = displayName + " comprado y equipado.";
+    }
+
+    // Compra municion de reserva para el arma equipada.
+    private void BuyAmmo()
+    {
+        if (weaponController == null || EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(ammoPrice))
+        {
+            message = "Dinero insuficiente para municion.";
+            return;
+        }
+
+        int amount = AmmoAmountForCurrentWeapon();
+        weaponController.AddReserveAmmo(amount);
+        message = "+" + amount + " balas para " + weaponController.CurrentWeaponName + ".";
+    }
+
+    // Balas que entrega la maquina segun el arma equipada.
+    private int AmmoAmountForCurrentWeapon()
+    {
+        switch (weaponController.CurrentWeaponType)
+        {
+            case WeaponType.Subfusil:
+                return 96;
+            case WeaponType.Escopeta:
+                return 18;
+            case WeaponType.Rifle:
+                return 90;
+            case WeaponType.Francotirador:
+                return 15;
+            default:
+                return 48;
+        }
+    }
+
+    // Compra armadura.
+    private void BuyArmor()
+    {
+        if (playerHealth == null || EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(armorPrice))
+        {
+            message = "Dinero insuficiente para armadura.";
+            return;
+        }
+
+        playerHealth.AddArmor(50f);
+        message = "+50 de armadura.";
+    }
+
+    // Compra botiquin.
+    private void BuyMedkit()
+    {
+        if (playerHealth == null || EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (playerHealth.CurrentHealth >= playerHealth.MaxHealth)
+        {
+            message = "Vida completa, no necesitas botiquin.";
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(medkitPrice))
+        {
+            message = "Dinero insuficiente para botiquin.";
+            return;
+        }
+
+        playerHealth.Heal(50f);
+        message = "+50 de vida.";
+    }
+
+    // Repara todas las barricadas del mapa.
+    private void BuyRepair()
+    {
+        if (MapBootstrap.Instance == null || EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(repairPrice))
+        {
+            message = "Dinero insuficiente para reparar.";
+            return;
+        }
+
+        foreach (Barricade barricade in MapBootstrap.Instance.Barricades)
+        {
+            if (barricade != null)
+            {
+                barricade.RepairFull();
+            }
+        }
+
+        message = "Barricadas reparadas.";
+    }
+
+    // Aviso de uso y ventana de compra.
+    private void OnGUI()
+    {
+        if (!isOpen)
+        {
+            if (IsNearVendingMachine())
+            {
+                GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
+                hintStyle.fontSize = 20;
+                hintStyle.fontStyle = FontStyle.Bold;
+                hintStyle.alignment = TextAnchor.MiddleCenter;
+                hintStyle.normal.textColor = Color.white;
+
+                GUI.Label(
+                    new Rect(0f, Screen.height * 0.62f, Screen.width, 30f),
+                    "[E] Maquina expendedora - Comprar",
+                    hintStyle);
+            }
+
+            return;
+        }
+
+        float width = 460f;
+        float height = 520f;
+        Rect window = new Rect(
+            (Screen.width - width) * 0.5f,
+            (Screen.height - height) * 0.5f,
+            width,
+            height);
+
+        GUI.Box(window, "");
+
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
+        titleStyle.fontSize = 26;
+        titleStyle.fontStyle = FontStyle.Bold;
+        titleStyle.alignment = TextAnchor.MiddleCenter;
+        titleStyle.normal.textColor = Color.white;
+
+        GUI.Label(
+            new Rect(window.x, window.y + 14f, width, 36f),
+            "MAQUINA EXPENDEDORA",
+            titleStyle);
+
+        GUIStyle moneyStyle = new GUIStyle(GUI.skin.label);
+        moneyStyle.fontSize = 20;
+        moneyStyle.alignment = TextAnchor.MiddleCenter;
+        moneyStyle.normal.textColor = new Color(0.45f, 1f, 0.55f);
+
+        int money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : 0;
+        GUI.Label(
+            new Rect(window.x, window.y + 54f, width, 28f),
+            "Dinero: $" + money,
+            moneyStyle);
+
+        float buttonX = window.x + 40f;
+        float buttonWidth = width - 80f;
+        float y = window.y + 96f;
+        float buttonHeight = 38f;
+        float gap = 8f;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            WeaponButtonText(WeaponType.Subfusil, "Subfusil", submachineGunPrice)))
+        {
+            BuyWeapon(WeaponType.Subfusil, submachineGunPrice, "Subfusil");
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            WeaponButtonText(WeaponType.Escopeta, "Escopeta", shotgunPrice)))
+        {
+            BuyWeapon(WeaponType.Escopeta, shotgunPrice, "Escopeta");
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            WeaponButtonText(WeaponType.Rifle, "Rifle", riflePrice)))
+        {
+            BuyWeapon(WeaponType.Rifle, riflePrice, "Rifle");
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            WeaponButtonText(WeaponType.Francotirador, "Francotirador", sniperPrice)))
+        {
+            BuyWeapon(WeaponType.Francotirador, sniperPrice, "Francotirador");
+        }
+        y += buttonHeight + gap;
+
+        string ammoText = "Municion " + weaponController.CurrentWeaponName +
+            " (+" + AmmoAmountForCurrentWeapon() + ")  $" + ammoPrice;
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight), ammoText))
+        {
+            BuyAmmo();
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            "Armadura +50  $" + armorPrice))
+        {
+            BuyArmor();
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            "Botiquin +50 vida  $" + medkitPrice))
+        {
+            BuyMedkit();
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            "Reparar barricadas  $" + repairPrice))
+        {
+            BuyRepair();
+        }
+        y += buttonHeight + gap + 4f;
+
+        GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
+        messageStyle.fontSize = 17;
+        messageStyle.alignment = TextAnchor.MiddleCenter;
+        messageStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
+
+        GUI.Label(new Rect(window.x, y, width, 26f), message, messageStyle);
+        y += 32f;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight), "Cerrar [E]"))
+        {
+            CloseShop();
+        }
+    }
+
+    // Texto del boton de arma segun si ya la posees.
+    private string WeaponButtonText(WeaponType type, string displayName, int price)
+    {
+        if (weaponController != null && weaponController.HasWeapon(type))
+        {
+            return displayName + "  -  Ya lo tienes";
+        }
+
+        return displayName + "  $" + price;
+    }
+}
