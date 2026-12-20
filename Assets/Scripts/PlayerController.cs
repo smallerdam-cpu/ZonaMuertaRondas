@@ -37,6 +37,13 @@ public class PlayerController : MonoBehaviour
     // True si el jugador esta corriendo.
     public bool IsRunning { get; private set; }
 
+    // Sensibilidad del mouse, ajustable desde menu y pausa.
+    public float MouseSensitivity
+    {
+        get { return mouseSensitivity; }
+        set { mouseSensitivity = Mathf.Clamp(value, 0.5f, 5f); }
+    }
+
     // True si el jugador esta agachado.
     public bool IsCrouching
     {
@@ -47,6 +54,7 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        mouseSensitivity = GameSettings.Sensitivity;
 
         if (cameraTransform == null && Camera.main != null)
         {
@@ -71,7 +79,9 @@ public class PlayerController : MonoBehaviour
         {
             UnlockCursor();
         }
-        else if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        else if (Input.GetMouseButtonDown(0) &&
+                 Cursor.lockState != CursorLockMode.Locked &&
+                 Time.timeScale > 0f)
         {
             LockCursor();
         }
