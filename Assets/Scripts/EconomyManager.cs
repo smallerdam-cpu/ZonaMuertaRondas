@@ -116,14 +116,18 @@ public class EconomyManager : MonoBehaviour
             : 1f;
 
         money += Mathf.RoundToInt(moneyReward * multiplier);
-        points += Mathf.RoundToInt(pointsReward * multiplier);
+        int earnedPoints = Mathf.RoundToInt(pointsReward * multiplier);
+        points += earnedPoints;
+        PlayerProfile.AddProfilePoints(earnedPoints);
     }
 
     // Bono por completar la ronda.
     private void HandleRoundCompleted(int round)
     {
         money += 500 + round * 50;
-        points += 250 + round * 25;
+        int earnedPoints = 250 + round * 25;
+        points += earnedPoints;
+        PlayerProfile.AddProfilePoints(earnedPoints);
     }
 
     // True si alcanza para pagar ese precio.

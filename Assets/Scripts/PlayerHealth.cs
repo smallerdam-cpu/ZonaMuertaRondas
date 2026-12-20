@@ -45,6 +45,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         currentArmor = 0f;
     }
 
+    // Aplica vida y armadura del personaje elegido al iniciar.
+    public void ConfigureCharacter(float newMaxHealth, float startArmor)
+    {
+        maxHealth = Mathf.Max(1f, newMaxHealth);
+        currentHealth = maxHealth;
+        currentArmor = Mathf.Clamp(startArmor, 0f, maxArmor);
+    }
+
     // Recibe dano: la armadura absorbe la mitad hasta acabarse.
     public void TakeDamage(float amount, Vector3 hitPoint, bool isHeadshot)
     {

@@ -11,6 +11,9 @@ public class GameManager : MonoBehaviour
     private ShopController shopController; // Para no pausar sobre la tienda.
     private bool isPaused; // True si la pausa esta abierta.
     private bool isGameOver; // True si el jugador murio.
+    private string bannerText = ""; // Aviso grande de ronda.
+    private Color bannerColor = Color.red; // Color del aviso.
+    private float bannerEndTime; // Momento en que se oculta el aviso.
 
     // Busca al jugador y escucha su muerte.
     private void Start()
@@ -34,7 +37,53 @@ public class GameManager : MonoBehaviour
             {
                 playerHealth.OnDied += HandlePlayerDied;
             }
+
+            ApplySelectedCharacter(player);
         }
+
+        if (RoundDirector.Instance != null)
+        {
+            RoundDirector.Instance.OnRoundStarted += HandleRoundStarted;
+            RoundDirector.Instance.OnRoundCompleted += HandleRoundCompleted;
+        }
+    }
+
+    // Aplica vida, armadura, velocidad y municion del personaje elegido.
+    private void ApplySelectedCharacter(GameObject player)
+    {
+        CharacterStats stats = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
+
+        if (playerHealth != null)
+        {
+            playerHealth.ConfigureCharacter(stats.MaxHealth, stats.StartArmor);
+        }
+
+        if (playerController != null)
+        {
+            playerController.SpeedMultiplier = stats.SpeedMultiplier;
+        }
+
+        WeaponController weaponController = player.GetComponent<WeaponController>();
+        if (weaponController != null && stats.BonusReserveAmmo > 0)
+        {
+            weaponController.AddReserveAmmo(stats.BonusReserveAmmo);
+        }
+    }
+
+    // Aviso rojo grande al empezar cada ronda.
+    private void HandleRoundStarted(int round, bool isBossRound)
+    {
+        bannerText = isBossRound ? "RONDA " + round + " - JEFE" : "RONDA " + round;
+        bannerColor = new Color(0.95f, 0.15f, 0.12f);
+        bannerEndTime = Time.time + 3f;
+    }
+
+    // Aviso de logrado al completar la ronda.
+    private void HandleRoundCompleted(int round)
+    {
+        bannerText = "RONDA " + round + " LOGRADA";
+        bannerColor = new Color(0.35f, 0.95f, 0.4f);
+        bannerEndTime = Time.time + 3f;
     }
 
     // Deja de escuchar la muerte al salir de la escena.
@@ -43,6 +92,12 @@ public class GameManager : MonoBehaviour
         if (playerHealth != null)
         {
             playerHealth.OnDied -= HandlePlayerDied;
+        }
+
+        if (RoundDirector.Instance != null)
+        {
+            RoundDirector.Instance.OnRoundStarted -= HandleRoundStarted;
+            RoundDirector.Instance.OnRoundCompleted -= HandleRoundCompleted;
         }
     }
 
@@ -117,6 +172,8 @@ public class GameManager : MonoBehaviour
     // Ventanas de pausa y fin de juego.
     private void OnGUI()
     {
+        DrawBanner();
+
         if (isGameOver)
         {
             DrawGameOver();
@@ -125,6 +182,26 @@ public class GameManager : MonoBehaviour
         {
             DrawPause();
         }
+    }
+
+    // Aviso grande de ronda en el centro de la pantalla.
+    private void DrawBanner()
+    {
+        if (string.IsNullOrEmpty(bannerText) || Time.time > bannerEndTime)
+        {
+            return;
+        }
+
+        GUIStyle bannerStyle = new GUIStyle(GUI.skin.label);
+        bannerStyle.fontSize = 64;
+        bannerStyle.fontStyle = FontStyle.Bold;
+        bannerStyle.alignment = TextAnchor.MiddleCenter;
+        bannerStyle.normal.textColor = bannerColor;
+
+        GUI.Label(
+            new Rect(0f, Screen.height * 0.30f, Screen.width, 84f),
+            bannerText,
+            bannerStyle);
     }
 
     // Ventana de pausa con ajustes y salidas.

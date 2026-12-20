@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,6 +9,9 @@ public class MainMenuController : MonoBehaviour
 {
     private bool showSettings; // True si se ven los ajustes.
     private bool showControls; // True si se ven los controles.
+    private bool showCharacters; // True si se elige personaje.
+    private bool isLoading; // True mientras carga la partida.
+    private float loadProgress; // Progreso real de carga 0 a 1.
 
     // Prepara fondo oscuro, cursor libre y volumen guardado.
     private void Awake()
@@ -55,6 +59,18 @@ public class MainMenuController : MonoBehaviour
         float y = Screen.height * 0.36f;
         float gap = 14f;
 
+        if (isLoading)
+        {
+            DrawLoading();
+            return;
+        }
+
+        if (showCharacters)
+        {
+            DrawCharacters();
+            return;
+        }
+
         if (showSettings)
         {
             DrawSettings(x, y, buttonWidth);
@@ -69,7 +85,7 @@ public class MainMenuController : MonoBehaviour
 
         if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "JUGAR"))
         {
-            SceneManager.LoadScene("Juego");
+            showCharacters = true;
         }
         y += buttonHeight + gap;
 
@@ -89,6 +105,144 @@ public class MainMenuController : MonoBehaviour
         {
             Application.Quit();
         }
+    }
+
+    // Pantalla de elegir personaje con los 3 base y puntos del perfil.
+    private void DrawCharacters()
+    {
+        GUIStyle headingStyle = new GUIStyle(GUI.skin.label);
+        headingStyle.fontSize = 34;
+        headingStyle.fontStyle = FontStyle.Bold;
+        headingStyle.alignment = TextAnchor.MiddleCenter;
+        headingStyle.normal.textColor = Color.white;
+
+        GUI.Label(new Rect(0f, Screen.height * 0.30f, Screen.width, 44f),
+            "ELIGE TU PERSONAJE", headingStyle);
+
+        GUIStyle pointsStyle = new GUIStyle(GUI.skin.label);
+        pointsStyle.fontSize = 19;
+        pointsStyle.alignment = TextAnchor.MiddleCenter;
+        pointsStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
+
+        GUI.Label(new Rect(0f, Screen.height * 0.30f + 48f, Screen.width, 28f),
+            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints +
+            "   (pronto: mas personajes comprables aqui)",
+            pointsStyle);
+
+        float cardWidth = 260f;
+        float cardHeight = 190f;
+        float gap = 24f;
+        float totalWidth = cardWidth * 3f + gap * 2f;
+        float x = (Screen.width - totalWidth) * 0.5f;
+        float y = Screen.height * 0.30f + 96f;
+
+        DrawCharacterCard(CharacterType.Soldado, x, y, cardWidth, cardHeight);
+        DrawCharacterCard(CharacterType.Explorador, x + cardWidth + gap, y, cardWidth, cardHeight);
+        DrawCharacterCard(CharacterType.Tanque, x + (cardWidth + gap) * 2f, y, cardWidth, cardHeight);
+
+        float buttonWidth = 320f;
+        float buttonX = (Screen.width - buttonWidth) * 0.5f;
+        float buttonY = y + cardHeight + 28f;
+
+        CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
+        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, 54f),
+            "CREAR PARTIDA CON " + selected.DisplayName))
+        {
+            StartCoroutine(LoadGameRoutine());
+        }
+        buttonY += 68f;
+
+        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, 46f), "VOLVER"))
+        {
+            showCharacters = false;
+        }
+    }
+
+    // Tarjeta de un personaje: nombre, descripcion y seleccion.
+    private void DrawCharacterCard(
+        CharacterType type, float x, float y, float width, float height)
+    {
+        CharacterStats stats = PlayerProfile.GetStats(type);
+        bool isSelected = PlayerProfile.SelectedCharacter == type;
+
+        GUI.Box(new Rect(x, y, width, height), "");
+
+        GUIStyle nameStyle = new GUIStyle(GUI.skin.label);
+        nameStyle.fontSize = 26;
+        nameStyle.fontStyle = FontStyle.Bold;
+        nameStyle.alignment = TextAnchor.MiddleCenter;
+        nameStyle.normal.textColor = stats.Color;
+
+        GUI.Label(new Rect(x, y + 14f, width, 36f), stats.DisplayName, nameStyle);
+
+        GUIStyle descriptionStyle = new GUIStyle(GUI.skin.label);
+        descriptionStyle.fontSize = 17;
+        descriptionStyle.alignment = TextAnchor.MiddleCenter;
+        descriptionStyle.normal.textColor = Color.white;
+
+        GUI.Label(new Rect(x + 12f, y + 58f, width - 24f, 76f),
+            stats.Description, descriptionStyle);
+
+        string buttonText = isSelected ? "SELECCIONADO" : "ELEGIR";
+        if (GUI.Button(new Rect(x + 30f, y + height - 52f, width - 60f, 40f), buttonText))
+        {
+            PlayerProfile.SelectedCharacter = type;
+        }
+    }
+
+    // Carga la escena Juego de verdad con barra de progreso real.
+    // Entre mas materiales y assets tenga el juego, mas tardara aqui.
+    private IEnumerator LoadGameRoutine()
+    {
+        isLoading = true;
+        loadProgress = 0f;
+
+        AsyncOperation operation = SceneManager.LoadSceneAsync("Juego");
+        operation.allowSceneActivation = false;
+
+        while (operation.progress < 0.9f)
+        {
+            loadProgress = operation.progress / 0.9f;
+            yield return null;
+        }
+
+        loadProgress = 1f;
+        yield return new WaitForSeconds(0.4f);
+        operation.allowSceneActivation = true;
+    }
+
+    // Pantalla de cargando con barra y porcentaje.
+    private void DrawLoading()
+    {
+        GUIStyle headingStyle = new GUIStyle(GUI.skin.label);
+        headingStyle.fontSize = 40;
+        headingStyle.fontStyle = FontStyle.Bold;
+        headingStyle.alignment = TextAnchor.MiddleCenter;
+        headingStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
+
+        GUI.Label(new Rect(0f, Screen.height * 0.38f, Screen.width, 54f),
+            "CARGANDO PARTIDA", headingStyle);
+
+        CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
+        GUIStyle infoStyle = new GUIStyle(GUI.skin.label);
+        infoStyle.fontSize = 20;
+        infoStyle.alignment = TextAnchor.MiddleCenter;
+        infoStyle.normal.textColor = Color.white;
+
+        GUI.Label(new Rect(0f, Screen.height * 0.38f + 62f, Screen.width, 30f),
+            "Personaje: " + selected.DisplayName + "   Preparando mapa y horda...",
+            infoStyle);
+
+        float barWidth = 520f;
+        float barHeight = 28f;
+        float x = (Screen.width - barWidth) * 0.5f;
+        float y = Screen.height * 0.38f + 112f;
+
+        GUI.Box(new Rect(x, y, barWidth, barHeight), "");
+        GUI.Box(new Rect(x + 3f, y + 3f, (barWidth - 6f) * loadProgress, barHeight - 6f), "");
+
+        GUI.Label(new Rect(0f, y + barHeight + 12f, Screen.width, 30f),
+            Mathf.RoundToInt(loadProgress * 100f) + "%", infoStyle);
     }
 
     // Panel de volumen y sensibilidad con sliders.

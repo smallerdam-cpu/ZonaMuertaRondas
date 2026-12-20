@@ -41,6 +41,9 @@ public class RoundDirector : MonoBehaviour
     // Se avisa al completar una ronda para pagar el bono.
     public event Action<int> OnRoundCompleted;
 
+    // Se avisa al empezar una ronda para el aviso en pantalla.
+    public event Action<int, bool> OnRoundStarted;
+
     // Ronda actual.
     public int CurrentRound
     {
@@ -143,6 +146,7 @@ public class RoundDirector : MonoBehaviour
         state = DirectorState.Ronda;
         nextSpawnTime = Time.time + 1f;
         Debug.Log("Ronda " + currentRound + ": " + zombiesToSpawn + " zombies" + (bossPending ? " + JEFE" : "") + ".");
+        OnRoundStarted?.Invoke(currentRound, bossPending);
     }
 
     // Aparece zombies respetando tope activo, intervalo y presion.

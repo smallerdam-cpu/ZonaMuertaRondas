@@ -30,6 +30,7 @@ public class PlayerController : MonoBehaviour
     private float pitch; // Rotacion vertical de la camara.
     private float verticalVelocity; // Velocidad vertical para salto y gravedad.
     private bool isCrouching; // True mientras el jugador esta agachado.
+    private float speedMultiplier = 1f; // Velocidad segun personaje.
 
     // True si el jugador se esta moviendo en el suelo.
     public bool IsMoving { get; private set; }
@@ -42,6 +43,13 @@ public class PlayerController : MonoBehaviour
     {
         get { return mouseSensitivity; }
         set { mouseSensitivity = Mathf.Clamp(value, 0.5f, 5f); }
+    }
+
+    // Multiplicador de velocidad del personaje elegido.
+    public float SpeedMultiplier
+    {
+        get { return speedMultiplier; }
+        set { speedMultiplier = Mathf.Clamp(value, 0.5f, 1.5f); }
     }
 
     // True si el jugador esta agachado.
@@ -127,7 +135,7 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector3 moveDirection = transform.TransformDirection(inputDirection);
-        Vector3 velocity = moveDirection * currentSpeed;
+        Vector3 velocity = moveDirection * currentSpeed * speedMultiplier;
 
         IsMoving = inputDirection.magnitude > 0.1f && characterController.isGrounded;
         IsRunning = wantsRun && IsMoving;
