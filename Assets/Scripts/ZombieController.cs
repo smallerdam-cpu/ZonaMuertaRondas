@@ -33,6 +33,10 @@ public class ZombieController : MonoBehaviour, IDamageable
     private Renderer[] bodyRenderers; // Partes visuales para destello de dano.
     private Color[] originalColors; // Colores normales del cuerpo.
     private float currentHealth; // Vida actual.
+    private float maxHealth; // Vida maxima de esta activacion.
+    private GameObject healthBarRoot; // Barra de vida sobre la cabeza.
+    private Transform healthBarFill; // Relleno que se acorta con el dano.
+    private Renderer healthBarFillRenderer; // Color del relleno segun vida.
     private float nextAttackTime; // Momento del siguiente golpe.
     private float nextPathUpdateTime; // Momento de recalcular ruta.
     private bool isDead; // True despues de morir.
@@ -73,6 +77,114 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         CreateSpitProjectile();
+        CreateHealthBar();
+    }
+
+    // Crea la barra de vida flotante sobre la cabeza.
+    // Fondo oscuro y relleno de color, sin colliders y sin raycast.
+    private void CreateHealthBar()
+    {
+        healthBarRoot = new GameObject("BarraVida");
+        healthBarRoot.transform.SetParent(transform);
+        healthBarRoot.transform.localPosition = new Vector3(0f, 2.2f, 0f);
+        healthBarRoot.transform.localRotation = Quaternion.identity;
+        healthBarRoot.transform.localScale = Vector3.one;
+
+        CreateHealthBarQuad(
+            "Fondo",
+            new Vector3(0f, 0f, 0f),
+            new Vector3(1.04f, 0.16f, 1f),
+            new Color(0.08f, 0.08f, 0.08f));
+
+        GameObject fill = CreateHealthBarQuad(
+            "Relleno",
+            new Vector3(0f, 0f, -0.01f),
+            new Vector3(1f, 0.11f, 1f),
+            new Color(0.25f, 0.9f, 0.3f));
+
+        healthBarFill = fill.transform;
+        healthBarFillRenderer = fill.GetComponent<Renderer>();
+        healthBarRoot.SetActive(false);
+    }
+
+    // Crea un quad de la barra de vida con color plano.
+    private GameObject CreateHealthBarQuad(
+        string objectName, Vector3 localPosition, Vector3 localScale, Color color)
+    {
+        GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quad.name = objectName;
+        quad.transform.SetParent(healthBarRoot.transform);
+        quad.transform.localPosition = localPosition;
+        quad.transform.localRotation = Quaternion.identity;
+        quad.transform.localScale = localScale;
+        quad.layer = LayerMask.NameToLayer("Ignore Raycast");
+
+        Collider quadCollider = quad.GetComponent<Collider>();
+        if (quadCollider != null)
+        {
+            Destroy(quadCollider);
+        }
+
+        Renderer quadRenderer = quad.GetComponent<Renderer>();
+        if (quadRenderer != null)
+        {
+            Shader shader = Shader.Find("Unlit/Color");
+            Material material = new Material(shader != null ? shader : Shader.Find("Standard"));
+            material.color = color;
+            quadRenderer.sharedMaterial = material;
+            quadRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            quadRenderer.receiveShadows = false;
+        }
+
+        return quad;
+    }
+
+    // Actualiza largo y color de la barra segun la vida restante.
+    // Se muestra al recibir dano; el Jefe la trae siempre visible.
+    private void UpdateHealthBar()
+    {
+        if (healthBarRoot == null)
+        {
+            return;
+        }
+
+        float fraction = maxHealth > 0f
+            ? Mathf.Clamp01(currentHealth / maxHealth)
+            : 0f;
+
+        bool show = !isDead && (fraction < 1f || zombieType == ZombieType.Jefe);
+        healthBarRoot.SetActive(show);
+
+        if (!show)
+        {
+            return;
+        }
+
+        healthBarFill.localScale = new Vector3(fraction, 0.11f, 1f);
+        healthBarFill.localPosition = new Vector3(-(1f - fraction) * 0.5f, 0f, -0.01f);
+
+        if (healthBarFillRenderer != null)
+        {
+            healthBarFillRenderer.material.color = Color.Lerp(
+                new Color(0.9f, 0.15f, 0.1f),
+                new Color(0.25f, 0.9f, 0.3f),
+                fraction);
+        }
+    }
+
+    // La barra siempre mira a la camara del jugador.
+    private void LateUpdate()
+    {
+        if (healthBarRoot == null || !healthBarRoot.activeInHierarchy)
+        {
+            return;
+        }
+
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            healthBarRoot.transform.rotation = mainCamera.transform.rotation;
+        }
     }
 
     // Crea el proyectil reutilizable del Escupidor.
@@ -115,6 +227,8 @@ public class ZombieController : MonoBehaviour, IDamageable
         nextBossSummonTime = Time.time + 15f;
         isCharging = false;
         ConfigureType(ref currentHealth, ref speed);
+        maxHealth = currentHealth;
+        UpdateHealthBar();
         playerTransform = player;
         playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         nextAttackTime = 0f;
@@ -466,6 +580,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         currentHealth -= amount;
+        UpdateHealthBar();
         StartCoroutine(HitFlashRoutine());
 
         if (currentHealth <= 0f)
@@ -551,6 +666,7 @@ public class ZombieController : MonoBehaviour, IDamageable
     private void Die(bool wasHeadshot)
     {
         isDead = true;
+        UpdateHealthBar();
         if (agent.isOnNavMesh)
         {
             agent.isStopped = true;
