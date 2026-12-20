@@ -11,7 +11,8 @@ public enum ZombieType
     Bruto,
     Saltador,
     Escupidor,
-    Explosivo
+    Explosivo,
+    Jefe
 }
 
 // Zombie base: persigue al jugador por NavMesh, golpea barricadas y jugador.
@@ -39,6 +40,8 @@ public class ZombieController : MonoBehaviour, IDamageable
     private GameObject spitProjectile; // Proyectil reutilizable del Escupidor.
     private float nextSpecialTime; // Momento de la siguiente habilidad especial.
     private bool isLeaping; // True mientras el Saltador esta en el aire.
+    private float nextBossSummonTime; // Momento en que el Jefe invoca corredores.
+    private bool isCharging; // True mientras el Jefe embiste.
 
     // Se avisa al morir indicando si el golpe final fue headshot.
     public event Action<ZombieController, ZombieType, bool> OnDied;
@@ -109,6 +112,8 @@ public class ZombieController : MonoBehaviour, IDamageable
         currentHealth = health;
         isLeaping = false;
         nextSpecialTime = Time.time + 2f;
+        nextBossSummonTime = Time.time + 15f;
+        isCharging = false;
         ConfigureType(ref currentHealth, ref speed);
         playerTransform = player;
         playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
@@ -171,6 +176,14 @@ public class ZombieController : MonoBehaviour, IDamageable
                 speed *= 0.9f;
                 tint = new Color(0.15f, 0.65f, 0.6f);
                 break;
+            case ZombieType.Jefe:
+                health *= 10f;
+                speed *= 0.85f;
+                playerDamage = 40f;
+                barricadeDamage = 80f;
+                transform.localScale = Vector3.one * 1.8f;
+                tint = new Color(0.12f, 0.12f, 0.14f);
+                break;
             case ZombieType.Explosivo:
                 health *= 0.7f;
                 speed *= 1.25f;
@@ -232,9 +245,14 @@ public class ZombieController : MonoBehaviour, IDamageable
     // Usa la habilidad del tipo especial si toca. True si consumio el frame.
     private bool TryUseSpecialAbility(float distanceToPlayer)
     {
-        if (isLeaping)
+        if (isLeaping || isCharging)
         {
             return true;
+        }
+
+        if (zombieType == ZombieType.Jefe)
+        {
+            return TryBossAbilities(distanceToPlayer);
         }
 
         if (zombieType == ZombieType.Explosivo && distanceToPlayer <= 2f)
@@ -265,6 +283,105 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         return false;
+    }
+
+    // Habilidades del Jefe: golpe de suelo, embestida e invocacion.
+    private bool TryBossAbilities(float distanceToPlayer)
+    {
+        if (Time.time >= nextBossSummonTime)
+        {
+            nextBossSummonTime = Time.time + 18f;
+            SummonRunners();
+        }
+
+        if (Time.time < nextSpecialTime)
+        {
+            return false;
+        }
+
+        if (distanceToPlayer <= 3.5f)
+        {
+            nextSpecialTime = Time.time + 6f;
+            GroundSlam();
+            return true;
+        }
+
+        if (distanceToPlayer >= 7f && distanceToPlayer <= 16f)
+        {
+            nextSpecialTime = Time.time + 8f;
+            StartCoroutine(ChargeRoutine());
+            return true;
+        }
+
+        return false;
+    }
+
+    // Golpe de suelo del Jefe: dano en area si estas cerca.
+    private void GroundSlam()
+    {
+        agent.isStopped = true;
+        FaceTarget(playerTransform.position);
+
+        float distance = Vector3.Distance(transform.position, playerTransform.position);
+        if (distance <= 5f && playerHealth != null)
+        {
+            float damage = 10f + 20f * (1f - distance / 5f);
+            playerHealth.TakeDamage(damage, playerTransform.position, false);
+        }
+    }
+
+    // Embestida recta del Jefe hacia donde estaba el jugador.
+    private IEnumerator ChargeRoutine()
+    {
+        isCharging = true;
+        agent.enabled = false;
+
+        Vector3 direction = playerTransform.position - transform.position;
+        direction.y = 0f;
+        direction.Normalize();
+        transform.rotation = Quaternion.LookRotation(direction);
+
+        float elapsed = 0f;
+        bool hitPlayer = false;
+
+        while (elapsed < 0.85f)
+        {
+            elapsed += Time.deltaTime;
+            transform.position += direction * 10f * Time.deltaTime;
+
+            if (!hitPlayer &&
+                Vector3.Distance(transform.position, playerTransform.position) <= 2f &&
+                playerHealth != null)
+            {
+                hitPlayer = true;
+                playerHealth.TakeDamage(30f, playerTransform.position, false);
+            }
+
+            yield return null;
+        }
+
+        agent.enabled = true;
+        NavMeshHit navMeshHit;
+        if (NavMesh.SamplePosition(transform.position, out navMeshHit, 4f, NavMesh.AllAreas))
+        {
+            agent.Warp(navMeshHit.position);
+        }
+
+        isCharging = false;
+    }
+
+    // El Jefe invoca tres corredores desde los spawns.
+    private void SummonRunners()
+    {
+        if (ZombiePool.Instance == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            ZombiePool.Instance.SpawnZombie(ZombieType.Corredor, 100f, 2.4f);
+        }
     }
 
     // Salto en arco del Saltador hacia la posicion del jugador.

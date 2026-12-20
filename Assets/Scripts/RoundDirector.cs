@@ -32,6 +32,8 @@ public class RoundDirector : MonoBehaviour
     private int killStreak; // Racha actual de bajas.
     private float streakTimer; // Tiempo para perder la racha.
     private float pressureMultiplier = 1f; // Multiplicador de presion y botin.
+    private bool bossPending; // True si esta ronda toca Jefe.
+    private bool bossSpawned; // True si el Jefe ya aparecio.
 
     // Se avisa al completar una ronda para pagar el bono.
     public event Action<int> OnRoundCompleted;
@@ -119,11 +121,19 @@ public class RoundDirector : MonoBehaviour
     private void StartNextRound()
     {
         currentRound++;
+        bossPending = currentRound % 5 == 0;
+        bossSpawned = false;
         zombiesToSpawn = 6 + currentRound * 4;
+
+        // En ronda de Jefe hay menos escolta para que el duelo respire.
+        if (bossPending)
+        {
+            zombiesToSpawn = Mathf.CeilToInt(zombiesToSpawn * 0.5f);
+        }
         zombiesKilledThisRound = 0;
         state = DirectorState.Ronda;
         nextSpawnTime = Time.time + 1f;
-        Debug.Log("Ronda " + currentRound + ": " + zombiesToSpawn + " zombies.");
+        Debug.Log("Ronda " + currentRound + ": " + zombiesToSpawn + " zombies" + (bossPending ? " + JEFE" : "") + ".");
     }
 
     // Aparece zombies respetando tope activo, intervalo y presion.
@@ -151,6 +161,17 @@ public class RoundDirector : MonoBehaviour
 
         float health = 80f + currentRound * 20f;
         float speed = Mathf.Min(2f + currentRound * 0.08f, 3.4f);
+
+        // El Jefe entra primero; la escolta aparece despues.
+        if (bossPending && !bossSpawned)
+        {
+            if (ZombiePool.Instance.SpawnZombie(ZombieType.Jefe, health, speed))
+            {
+                bossSpawned = true;
+            }
+            return;
+        }
+
         ZombieType type = ChooseZombieType();
 
         if (ZombiePool.Instance.SpawnZombie(type, health, speed))
@@ -263,7 +284,7 @@ public class RoundDirector : MonoBehaviour
 
         if (state == DirectorState.Ronda)
         {
-            text = "Ronda " + currentRound +
+            text = "Ronda " + currentRound + (bossPending ? " JEFE" : "") +
                    "   Zombies: " + ZombiesRemaining +
                    "   " + GetIntensityPhase() +
                    "   Presion x" + pressureMultiplier.ToString("0.00") +
