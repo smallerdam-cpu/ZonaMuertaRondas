@@ -15,7 +15,7 @@ public class ZombiePool : MonoBehaviour
     [SerializeField] private int poolSize = 24; // Maximo de zombies activos a la vez.
 
     [Header("Oleada de prueba temporal")]
-    [SerializeField] private bool spawnTestWave = true; // Apagar cuando exista director de rondas.
+    [SerializeField] private bool spawnTestWave = false; // Apagar cuando exista director de rondas.
     [SerializeField] private int testWaveCount = 8; // Zombies de la prueba.
     [SerializeField] private float testSpawnInterval = 2f; // Segundos entre apariciones.
     [SerializeField] private float testZombieHealth = 100f; // Vida del zombie de prueba.
@@ -27,7 +27,7 @@ public class ZombiePool : MonoBehaviour
     private int spawnIndex; // Siguiente punto de aparicion a usar.
 
     // Se avisa cuando muere un zombie, con aviso de headshot para la economia.
-    public event Action<bool> OnZombieKilled;
+    public event Action<ZombieType, bool> OnZombieKilled;
 
     // Zombies vivos en este momento.
     public int ActiveZombieCount
@@ -61,7 +61,7 @@ public class ZombiePool : MonoBehaviour
     }
 
     // Saca un zombie del pool en el siguiente spawn disponible.
-    public bool SpawnZombie(float health, float speed)
+    public bool SpawnZombie(ZombieType type, float health, float speed)
     {
         if (availableZombies.Count == 0 || playerTransform == null)
         {
@@ -71,7 +71,7 @@ public class ZombiePool : MonoBehaviour
         Vector3 spawnPosition = GetNextSpawnPosition();
         ZombieController zombie = availableZombies.Dequeue();
 
-        if (!zombie.Activate(spawnPosition, health, speed, playerTransform))
+        if (!zombie.Activate(spawnPosition, health, speed, playerTransform, type))
         {
             availableZombies.Enqueue(zombie);
             return false;
@@ -88,7 +88,7 @@ public class ZombiePool : MonoBehaviour
 
         for (int i = 0; i < testWaveCount; i++)
         {
-            SpawnZombie(testZombieHealth, testZombieSpeed);
+            SpawnZombie(ZombieType.Normal, testZombieHealth, testZombieSpeed);
             yield return new WaitForSeconds(testSpawnInterval);
         }
     }
@@ -235,10 +235,10 @@ public class ZombiePool : MonoBehaviour
     }
 
     // Recibe aviso de muerte, devuelve el zombie al pool y avisa la baja.
-    private void HandleZombieDied(ZombieController zombie, bool wasHeadshot)
+    private void HandleZombieDied(ZombieController zombie, ZombieType type, bool wasHeadshot)
     {
         activeZombieCount = Mathf.Max(0, activeZombieCount - 1);
         availableZombies.Enqueue(zombie);
-        OnZombieKilled?.Invoke(wasHeadshot);
+        OnZombieKilled?.Invoke(type, wasHeadshot);
     }
 }

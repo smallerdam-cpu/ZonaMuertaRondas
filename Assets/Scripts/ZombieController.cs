@@ -3,6 +3,17 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
+// Tipos de zombie: normal y especiales originales.
+public enum ZombieType
+{
+    Normal,
+    Corredor,
+    Bruto,
+    Saltador,
+    Escupidor,
+    Explosivo
+}
+
 // Zombie base: persigue al jugador por NavMesh, golpea barricadas y jugador.
 // ZombiePool crea su cuerpo visual y lo reutiliza entre rondas.
 [RequireComponent(typeof(NavMeshAgent))]
@@ -24,9 +35,13 @@ public class ZombieController : MonoBehaviour, IDamageable
     private float nextAttackTime; // Momento del siguiente golpe.
     private float nextPathUpdateTime; // Momento de recalcular ruta.
     private bool isDead; // True despues de morir.
+    private ZombieType zombieType; // Tipo actual segun la ronda.
+    private GameObject spitProjectile; // Proyectil reutilizable del Escupidor.
+    private float nextSpecialTime; // Momento de la siguiente habilidad especial.
+    private bool isLeaping; // True mientras el Saltador esta en el aire.
 
     // Se avisa al morir indicando si el golpe final fue headshot.
-    public event Action<ZombieController, bool> OnDied;
+    public event Action<ZombieController, ZombieType, bool> OnDied;
 
     // True si el zombie esta vivo y activo.
     public bool IsAlive
@@ -53,21 +68,54 @@ public class ZombieController : MonoBehaviour, IDamageable
         {
             originalColors[i] = bodyRenderers[i].material.color;
         }
+
+        CreateSpitProjectile();
+    }
+
+    // Crea el proyectil reutilizable del Escupidor.
+    private void CreateSpitProjectile()
+    {
+        spitProjectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        spitProjectile.name = "Escupitajo";
+        spitProjectile.transform.localScale = Vector3.one * 0.28f;
+        spitProjectile.layer = LayerMask.NameToLayer("Ignore Raycast");
+
+        Collider projectileCollider = spitProjectile.GetComponent<Collider>();
+        if (projectileCollider != null)
+        {
+            Destroy(projectileCollider);
+        }
+
+        Renderer projectileRenderer = spitProjectile.GetComponent<Renderer>();
+        if (projectileRenderer != null)
+        {
+            Material material = new Material(Shader.Find("Standard"));
+            material.color = new Color(0.3f, 0.9f, 0.25f);
+            projectileRenderer.sharedMaterial = material;
+        }
+
+        spitProjectile.SetActive(false);
     }
 
     // Activa el zombie en una posicion con vida y velocidad de la ronda.
-    public bool Activate(Vector3 position, float health, float speed, Transform player)
+    public bool Activate(Vector3 position, float health, float speed, Transform player, ZombieType type)
     {
+        // Activar primero: el zombie nace inactivo en el pool y su Awake
+        // todavia no corrio, asi que agente y renderers aun no existen.
+        gameObject.SetActive(true);
         StopAllCoroutines();
         isDead = false;
+        zombieType = type;
         currentHealth = health;
+        isLeaping = false;
+        nextSpecialTime = Time.time + 2f;
+        ConfigureType(ref currentHealth, ref speed);
         playerTransform = player;
         playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         nextAttackTime = 0f;
         nextPathUpdateTime = 0f;
 
         transform.rotation = Quaternion.identity;
-        gameObject.SetActive(true);
         SetCollidersEnabled(true);
         RestoreColors();
 
@@ -86,6 +134,56 @@ public class ZombieController : MonoBehaviour, IDamageable
         agent.Warp(navMeshHit.position);
         agent.isStopped = false;
         return true;
+    }
+
+    // Ajusta escala, color, vida, velocidad y dano segun el tipo.
+    private void ConfigureType(ref float health, ref float speed)
+    {
+        playerDamage = 10f;
+        barricadeDamage = 15f;
+        transform.localScale = Vector3.one;
+        Color tint = new Color(0.35f, 0.55f, 0.3f);
+
+        switch (zombieType)
+        {
+            case ZombieType.Corredor:
+                health *= 0.65f;
+                speed *= 1.65f;
+                transform.localScale = Vector3.one * 0.92f;
+                tint = new Color(0.75f, 0.8f, 0.25f);
+                break;
+            case ZombieType.Bruto:
+                health *= 4f;
+                speed *= 0.62f;
+                playerDamage = 25f;
+                barricadeDamage = 35f;
+                transform.localScale = Vector3.one * 1.35f;
+                tint = new Color(0.45f, 0.16f, 0.14f);
+                break;
+            case ZombieType.Saltador:
+                health *= 0.85f;
+                speed *= 1.15f;
+                transform.localScale = Vector3.one * 0.9f;
+                tint = new Color(0.5f, 0.3f, 0.7f);
+                break;
+            case ZombieType.Escupidor:
+                health *= 0.9f;
+                speed *= 0.9f;
+                tint = new Color(0.15f, 0.65f, 0.6f);
+                break;
+            case ZombieType.Explosivo:
+                health *= 0.7f;
+                speed *= 1.25f;
+                transform.localScale = Vector3.one * 0.95f;
+                tint = new Color(0.95f, 0.5f, 0.1f);
+                break;
+        }
+
+        for (int i = 0; i < bodyRenderers.Length; i++)
+        {
+            originalColors[i] = tint;
+            bodyRenderers[i].material.color = tint;
+        }
     }
 
     // Decide cada frame: golpear barricada, golpear jugador o perseguir.
@@ -108,6 +206,11 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
+        if (TryUseSpecialAbility(distanceToPlayer))
+        {
+            return;
+        }
+
         if (distanceToPlayer <= attackRange)
         {
             agent.isStopped = true;
@@ -123,6 +226,117 @@ public class ZombieController : MonoBehaviour, IDamageable
         {
             nextPathUpdateTime = Time.time + 0.25f;
             agent.SetDestination(playerTransform.position);
+        }
+    }
+
+    // Usa la habilidad del tipo especial si toca. True si consumio el frame.
+    private bool TryUseSpecialAbility(float distanceToPlayer)
+    {
+        if (isLeaping)
+        {
+            return true;
+        }
+
+        if (zombieType == ZombieType.Explosivo && distanceToPlayer <= 2f)
+        {
+            Die(false);
+            return true;
+        }
+
+        if (Time.time < nextSpecialTime)
+        {
+            return false;
+        }
+
+        if (zombieType == ZombieType.Saltador && distanceToPlayer >= 4f && distanceToPlayer <= 8f)
+        {
+            nextSpecialTime = Time.time + 5f;
+            StartCoroutine(LeapRoutine());
+            return true;
+        }
+
+        if (zombieType == ZombieType.Escupidor && distanceToPlayer <= 11f && distanceToPlayer > attackRange)
+        {
+            agent.isStopped = true;
+            FaceTarget(playerTransform.position);
+            nextSpecialTime = Time.time + 2.5f;
+            StartCoroutine(SpitRoutine());
+            return true;
+        }
+
+        return false;
+    }
+
+    // Salto en arco del Saltador hacia la posicion del jugador.
+    private IEnumerator LeapRoutine()
+    {
+        isLeaping = true;
+        agent.enabled = false;
+
+        Vector3 startPosition = transform.position;
+        Vector3 targetPosition = playerTransform.position;
+        float duration = 0.7f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / duration);
+            Vector3 position = Vector3.Lerp(startPosition, targetPosition, progress);
+            position.y += Mathf.Sin(progress * Mathf.PI) * 1.6f;
+            transform.position = position;
+            yield return null;
+        }
+
+        transform.position = targetPosition;
+        agent.enabled = true;
+
+        NavMeshHit navMeshHit;
+        if (NavMesh.SamplePosition(targetPosition, out navMeshHit, 3f, NavMesh.AllAreas))
+        {
+            agent.Warp(navMeshHit.position);
+        }
+
+        if (Vector3.Distance(transform.position, playerTransform.position) <= 2f && playerHealth != null)
+        {
+            playerHealth.TakeDamage(15f, playerTransform.position, false);
+        }
+
+        isLeaping = false;
+    }
+
+    // Escupitajo del Escupidor hacia el jugador.
+    private IEnumerator SpitRoutine()
+    {
+        if (spitProjectile == null)
+        {
+            yield break;
+        }
+
+        Vector3 startPosition = transform.position + Vector3.up * 1.6f;
+        Vector3 targetPosition = playerTransform.position + Vector3.up * 1.2f;
+        float duration = Mathf.Max(0.25f, Vector3.Distance(startPosition, targetPosition) / 12f);
+        float elapsed = 0f;
+
+        spitProjectile.transform.position = startPosition;
+        spitProjectile.SetActive(true);
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / duration);
+            Vector3 position = Vector3.Lerp(startPosition, targetPosition, progress);
+            position.y += Mathf.Sin(progress * Mathf.PI) * 0.8f;
+            spitProjectile.transform.position = position;
+            yield return null;
+        }
+
+        spitProjectile.SetActive(false);
+
+        if (Vector3.Distance(spitProjectile.transform.position, playerTransform.position + Vector3.up) <= 1.4f &&
+            playerHealth != null)
+        {
+            playerHealth.TakeDamage(12f, playerTransform.position, false);
         }
     }
 
@@ -226,7 +440,17 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
         agent.enabled = false;
         SetCollidersEnabled(false);
-        OnDied?.Invoke(this, wasHeadshot);
+        if (zombieType == ZombieType.Explosivo && playerHealth != null)
+        {
+            float explosionDistance = Vector3.Distance(transform.position, playerTransform.position);
+            if (explosionDistance <= 4f)
+            {
+                float explosionDamage = 10f + 25f * (1f - explosionDistance / 4f);
+                playerHealth.TakeDamage(explosionDamage, playerTransform.position, false);
+            }
+        }
+
+        OnDied?.Invoke(this, zombieType, wasHeadshot);
         StartCoroutine(DeathRoutine());
     }
 

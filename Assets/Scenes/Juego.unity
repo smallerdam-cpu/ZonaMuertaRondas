@@ -322,7 +322,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   poolSize: 24
-  spawnTestWave: 1
+  spawnTestWave: 0
   testWaveCount: 8
   testSpawnInterval: 2
   testZombieHealth: 100
@@ -434,6 +434,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1524421426}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &977546933
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 977546934}
+  - component: {fileID: 977546935}
+  m_Layer: 0
+  m_Name: RoundDirector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &977546934
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977546933}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &977546935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977546933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d10d82f8ff9a9cb4aa893f5968ddf0e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  preparationTime: 5
+  restTime: 15
+  streakWindow: 4
+  pressurePerKill: 0.05
+  maxPressure: 2
 --- !u!1 &1524421423
 GameObject:
   m_ObjectHideFlags: 0
@@ -561,3 +610,4 @@ SceneRoots:
   - {fileID: 1524421426}
   - {fileID: 566932279}
   - {fileID: 937609691}
+  - {fileID: 977546934}
