@@ -14,9 +14,15 @@ public class ZombiePool : MonoBehaviour
     [Header("Pool")]
     [SerializeField] private int poolSize = 24; // Maximo de zombies activos a la vez.
 
-    [Header("Modelo real")]
-    [SerializeField] private GameObject zombieModelPrefab; // char_zombie_walker_male del pack.
-    [SerializeField] private GameObject survivorModelPrefab; // char_survivor_male: segundo aspecto.
+    [Header("Modelos Polyy (CC0)")]
+    [SerializeField] private GameObject[] normalPrefabs; // cop, overalls, ragged, chef, red_hoodie.
+    [SerializeField] private Avatar[] normalAvatars; // Avatar de cada normal, mismo orden.
+    [SerializeField] private GameObject runnerPrefab; // zombie_runner: Corredor.
+    [SerializeField] private Avatar runnerAvatar;
+    [SerializeField] private GameObject bloaterPrefab; // zombie_bloater: Explosivo gordo.
+    [SerializeField] private Avatar bloaterAvatar;
+    [SerializeField] private GameObject brutePrefab; // zombie_brute: Bruto y Jefe.
+    [SerializeField] private Avatar bruteAvatar;
     [SerializeField] private RuntimeAnimatorController zombieAnimator; // ZombieAnimator con walk_loop.
 
     [Header("Oleada de prueba temporal")]
@@ -27,6 +33,8 @@ public class ZombiePool : MonoBehaviour
     [SerializeField] private float testZombieSpeed = 2.2f; // Velocidad del zombie de prueba.
 
     private readonly Queue<ZombieController> availableZombies = new Queue<ZombieController>(); // Zombies libres.
+    private readonly Dictionary<ZombieController, GameObject[]> modelsByZombie =
+        new Dictionary<ZombieController, GameObject[]>(); // [normal, runner, bloater, brute] por zombie.
     private Transform playerTransform; // Jugador que persiguen.
     private int activeZombieCount; // Zombies vivos ahora.
     private int spawnIndex; // Siguiente punto de aparicion a usar.
@@ -50,7 +58,7 @@ public class ZombiePool : MonoBehaviour
 
         for (int i = 0; i < poolSize; i++)
         {
-            ZombieController zombie = CreateZombie(i + 1, i % 2 == 1);
+            ZombieController zombie = CreateZombie(i + 1, i);
             zombie.gameObject.SetActive(false);
             availableZombies.Enqueue(zombie);
         }
@@ -75,6 +83,7 @@ public class ZombiePool : MonoBehaviour
 
         Vector3 spawnPosition = GetNextSpawnPosition();
         ZombieController zombie = availableZombies.Dequeue();
+        ShowModelForType(zombie, type);
 
         if (!zombie.Activate(spawnPosition, health, speed, playerTransform, type))
         {
@@ -117,71 +126,76 @@ public class ZombiePool : MonoBehaviour
         return position;
     }
 
-    // Crea un zombie con modelo real, colliders invisibles y agente.
-    private ZombieController CreateZombie(int number, bool useSurvivorModel)
+    // Muestra el modelo segun el tipo: runner, bloater, brute o normal.
+    private void ShowModelForType(ZombieController zombie, ZombieType type)
+    {
+        if (!modelsByZombie.TryGetValue(zombie, out GameObject[] models)) return;
+        int index = 0;
+        if (type == ZombieType.Corredor) index = 1;
+        else if (type == ZombieType.Explosivo) index = 2;
+        else if (type == ZombieType.Bruto || type == ZombieType.Jefe) index = 3;
+        for (int i = 0; i < models.Length; i++)
+        {
+            if (models[i] != null) models[i].SetActive(i == index);
+        }
+    }
+
+    // Crea un zombie con modelos Polyy, colliders invisibles y agente.
+    private ZombieController CreateZombie(int number, int index)
     {
         GameObject zombieObject = new GameObject("Zombie" + number);
         zombieObject.transform.SetParent(transform);
-
-        // Inactivo al crear el agente para no pedir NavMesh todavia.
         zombieObject.SetActive(false);
-
         zombieObject.AddComponent<NavMeshAgent>();
 
-        // Colliders invisibles: reciben disparos sin tapar el modelo.
-        // La cabeza conserva su collider propio para el headshot.
-        CreatePart(
-            "Cuerpo",
-            PrimitiveType.Capsule,
-            new Vector3(0f, 0.95f, 0f),
-            new Vector3(0.65f, 0.75f, 0.65f),
-            Color.white,
-            zombieObject.transform,
-            true,
-            false);
+        CreatePart("Cuerpo", PrimitiveType.Capsule, new Vector3(0f, 0.95f, 0f),
+            new Vector3(0.65f, 0.75f, 0.65f), Color.white, zombieObject.transform, true, false);
+        CreatePart("Cabeza", PrimitiveType.Sphere, new Vector3(0f, 1.72f, 0f),
+            Vector3.one * 0.42f, Color.white, zombieObject.transform, true, false);
 
-        CreatePart(
-            "Cabeza",
-            PrimitiveType.Sphere,
-            new Vector3(0f, 1.72f, 0f),
-            Vector3.one * 0.42f,
-            Color.white,
-            zombieObject.transform,
-            true,
-            false);
-
-        // Mitad del pool con cada modelo para variedad visual.
-        // El Animator es el mismo: ambos rigs son Humanoid y las
-        // animaciones de zombie se aplican al superviviente infectado.
-        GameObject modelPrefab = useSurvivorModel && survivorModelPrefab != null
-            ? survivorModelPrefab
-            : zombieModelPrefab;
-
-        if (modelPrefab != null)
+        GameObject[] models = new GameObject[4];
+        if (normalPrefabs != null && normalPrefabs.Length > 0)
         {
-            // Modelo real del pack como hijo visual del zombie del pool.
-            GameObject model = Instantiate(modelPrefab, zombieObject.transform);
-            model.name = "Modelo";
-            model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.identity;
-            model.transform.localScale = Vector3.one;
-
-            Animator animator = model.GetComponent<Animator>();
-            if (animator != null)
-            {
-                animator.runtimeAnimatorController = zombieAnimator;
-                animator.applyRootMotion = false; // Manda el NavMeshAgent.
-                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            }
+            int pick = index % normalPrefabs.Length;
+            Avatar avatar = normalAvatars != null && pick < normalAvatars.Length
+                ? normalAvatars[pick] : null;
+            models[0] = CreateModel(normalPrefabs[pick], avatar, zombieObject.transform);
         }
-        else
+        models[1] = CreateModel(runnerPrefab, runnerAvatar, zombieObject.transform);
+        models[2] = CreateModel(bloaterPrefab, bloaterAvatar, zombieObject.transform);
+        models[3] = CreateModel(brutePrefab, bruteAvatar, zombieObject.transform);
+        for (int i = 1; i < models.Length; i++)
         {
-            Debug.LogError("ZombiePool: falta asignar Zombie Model Prefab en el Inspector.");
+            if (models[i] != null) models[i].SetActive(false);
         }
 
         ZombieController zombie = zombieObject.AddComponent<ZombieController>();
         zombie.OnDied += HandleZombieDied;
+        modelsByZombie[zombie] = models;
         return zombie;
+    }
+
+    // Instancia un modelo GLB con su Avatar Humanoid y el Animator comun.
+    private GameObject CreateModel(GameObject prefab, Avatar avatar, Transform parent)
+    {
+        if (prefab == null)
+        {
+            Debug.LogError("ZombiePool: falta asignar un modelo Polyy en el Inspector.");
+            return null;
+        }
+        GameObject model = Instantiate(prefab, parent);
+        model.name = "Modelo";
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = Vector3.one;
+
+        Animator animator = model.GetComponent<Animator>();
+        if (animator == null) animator = model.AddComponent<Animator>();
+        animator.runtimeAnimatorController = zombieAnimator;
+        animator.avatar = avatar;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+        return model;
     }
 
     // Crea una parte del zombie con o sin collider.

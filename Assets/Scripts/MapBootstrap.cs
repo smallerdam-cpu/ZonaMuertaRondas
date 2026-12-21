@@ -8,6 +8,7 @@ using UnityEngine.AI;
 // Despues construye el NavMesh para que los zombies puedan navegar.
 public class MapBootstrap : MonoBehaviour
 {
+    [SerializeField] private GameObject carFirePrefab; // VFX_Fire_01_Big_Smoke de Vefects.
     // Acceso global al mapa para rondas, tienda y zombies.
     public static MapBootstrap Instance { get; private set; }
 
@@ -88,12 +89,20 @@ public class MapBootstrap : MonoBehaviour
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.16f, 0.19f, 0.26f);
 
-        // Cielo nocturno cerrado, sin skybox soleado.
-        Material nightSky = new Material(Shader.Find("Skybox/Procedural"));
-        nightSky.SetFloat("_Exposure", 0.25f);
-        nightSky.SetColor("_SkyTint", new Color(0.03f, 0.05f, 0.1f));
-        nightSky.SetColor("_GroundColor", new Color(0.01f, 0.01f, 0.02f));
-        RenderSettings.skybox = nightSky;
+        // Cielo nocturno con estrellas si esta el material; si no, procedural.
+        Material starrySky = Resources.Load<Material>("Texturas/StarryNight Skybox");
+        if (starrySky != null)
+        {
+            RenderSettings.skybox = starrySky;
+        }
+        else
+        {
+            Material nightSky = new Material(Shader.Find("Skybox/Procedural"));
+            nightSky.SetFloat("_Exposure", 0.25f);
+            nightSky.SetColor("_SkyTint", new Color(0.03f, 0.05f, 0.1f));
+            nightSky.SetColor("_GroundColor", new Color(0.01f, 0.01f, 0.02f));
+            RenderSettings.skybox = nightSky;
+        }
 
         if (Camera.main != null)
         {
@@ -239,11 +248,18 @@ public class MapBootstrap : MonoBehaviour
     private void CreateBarrel(Vector3 position)
     {
         GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        barrel.name = "Barril";
+        barrel.name = "TamborExplosivo";
         barrel.transform.SetParent(mapRoot);
         barrel.transform.position = position + new Vector3(0f, 0.55f, 0f);
         barrel.transform.localScale = new Vector3(0.75f, 0.55f, 0.75f);
-        barrel.GetComponent<Renderer>().material.color = new Color(0.2f, 0.32f, 0.5f);
+        // Tambor rojo de metal con textura real y explosion al dispararle.
+        Material barrelMaterial = new Material(Shader.Find("Standard"));
+        Texture2D barrelTexture = Resources.Load<Texture2D>("Texturas/tambor");
+        if (barrelTexture != null) barrelMaterial.mainTexture = barrelTexture;
+        else barrelMaterial.color = new Color(0.72f, 0.1f, 0.08f);
+        barrelMaterial.SetFloat("_Glossiness", 0.25f);
+        barrel.GetComponent<Renderer>().material = barrelMaterial;
+        barrel.AddComponent<ExplosiveBarrel>();
     }
 
     // Carro quemado: carroceria, cabina, ruedas, fuego y luz parpadeante.
@@ -271,37 +287,8 @@ public class MapBootstrap : MonoBehaviour
             wheel.GetComponent<Renderer>().material.color = new Color(0.05f, 0.05f, 0.05f);
         }
 
-        GameObject fire = new GameObject("FuegoCarro");
-        fire.transform.SetParent(root);
-        fire.transform.localPosition = new Vector3(1.2f, 1.2f, 0f);
-        ParticleSystem particles = fire.AddComponent<ParticleSystem>();
-        ParticleSystem.MainModule main = particles.main;
-        main.loop = true;
-        main.startLifetime = 0.7f;
-        main.startSpeed = 2.2f;
-        main.startSize = 0.55f;
-        main.startColor = new Color(1f, 0.45f, 0.1f, 0.9f);
-        main.maxParticles = 120;
-        ParticleSystem.EmissionModule emission = particles.emission;
-        emission.rateOverTime = 55f;
-        ParticleSystem.ShapeModule shape = particles.shape;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(1.6f, 0.3f, 1.4f);
-        Material fireMaterial = new Material(Shader.Find("Particles/Standard Unlit"));
-        Texture2D softTexture = Resources.Load<Texture2D>("Efectos/humo");
-        if (softTexture != null) fireMaterial.mainTexture = softTexture;
-        particles.GetComponent<ParticleSystemRenderer>().material = fireMaterial;
-
-        GameObject lightObject = new GameObject("LuzFuego");
-        lightObject.transform.SetParent(root);
-        lightObject.transform.localPosition = new Vector3(1.2f, 1.8f, 0f);
-        Light fireLight = lightObject.AddComponent<Light>();
-        fireLight.type = LightType.Point;
-        fireLight.color = new Color(1f, 0.5f, 0.15f);
-        fireLight.intensity = 2.2f;
-        fireLight.range = 11f;
-        fireLight.shadows = LightShadows.None;
-        lightObject.AddComponent<FlickerLight>();
+        // Solo humo al inicio; explota si le disparan mucho y queda en fuego.
+        car.AddComponent<CarExplosive>().SetFirePrefab(carFirePrefab);
     }
 
     // Helicoptero caido al centro de la plaza, como cobertura grande.

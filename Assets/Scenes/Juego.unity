@@ -366,8 +366,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   poolSize: 24
-  zombieModelPrefab: {fileID: 919132149155446097, guid: 92f2524de94984f409ebb39633bb154c, type: 3}
-  survivorModelPrefab: {fileID: 919132149155446097, guid: abaa56f0d96f50442b850ccb0d220e6a, type: 3}
+  normalPrefabs:
+  - {fileID: -8148156210950934553, guid: 431dc7c55bb1a754385850760d77332c, type: 3}
+  - {fileID: -8148156210950934553, guid: 58ed14d738867a24a8193d8967c77b28, type: 3}
+  - {fileID: -8148156210950934553, guid: 1d469a68e10cdb24e9e1d70168d121e1, type: 3}
+  - {fileID: -8148156210950934553, guid: fc30713e11bdc094fb74e26581972171, type: 3}
+  - {fileID: -8148156210950934553, guid: 97dd3b220aed382408eb2b5c89e0f494, type: 3}
+  normalAvatars:
+  - {fileID: 9000000, guid: cb7fb844e37b8f540a55b094144d95e7, type: 2}
+  - {fileID: 9000000, guid: 57917ea170a5a094fa4a0e393a8b2a70, type: 2}
+  - {fileID: 9000000, guid: aa90ebfe5ed0dc744a5c4ec740d146c0, type: 2}
+  - {fileID: 9000000, guid: dd61edfc58e45444eae066fb6d6a1309, type: 2}
+  - {fileID: 9000000, guid: 4087dbe8f47e6094082d32bb9ef7bb47, type: 2}
+  runnerPrefab: {fileID: -8148156210950934553, guid: 45ed0c818275f4b4c8628dc0c6b60583, type: 3}
+  runnerAvatar: {fileID: 0}
+  bloaterPrefab: {fileID: -8148156210950934553, guid: 26a6d7ff5646b3f4cacbdb9c9aaaf820, type: 3}
+  bloaterAvatar: {fileID: 0}
+  brutePrefab: {fileID: -8148156210950934553, guid: 4b7b4e3b619efc44088d0cd31198e45b, type: 3}
+  bruteAvatar: {fileID: 0}
   zombieAnimator: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
   spawnTestWave: 0
   testWaveCount: 8
@@ -767,6 +783,7 @@ MonoBehaviour:
   riflePrice: 2700
   sniperPrice: 3500
   ammoPrice: 300
+  grenadePrice: 250
   armorPrice: 500
   medkitPrice: 400
   repairPrice: 600

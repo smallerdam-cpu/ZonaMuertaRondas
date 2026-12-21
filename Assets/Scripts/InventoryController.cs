@@ -154,41 +154,9 @@ public class InventoryController : MonoBehaviour
 
         Vector3 center = grenade.transform.position;
         if (AudioManager.Instance != null) AudioManager.Instance.Explosion();
-
-        Collider[] hits = Physics.OverlapSphere(center, grenadeRadius);
-        foreach (Collider hit in hits)
-        {
-            IDamageable damageable = hit.GetComponentInParent<IDamageable>();
-            if (damageable == null || hit.CompareTag("Player"))
-            {
-                continue;
-            }
-
-            float distance = Vector3.Distance(center, hit.transform.position);
-            float damage = grenadeDamage * Mathf.Clamp01(1f - distance / grenadeRadius);
-            if (damage > 0f)
-            {
-                damageable.TakeDamage(damage, hit.transform.position, false);
-            }
-        }
-
-        GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        flash.name = "Explosion";
-        flash.transform.position = center;
-        flash.transform.localScale = Vector3.one * grenadeRadius * 1.4f;
-        flash.layer = LayerMask.NameToLayer("Ignore Raycast");
-        Collider flashCollider = flash.GetComponent<Collider>();
-        if (flashCollider != null) Destroy(flashCollider);
-        Renderer flashRenderer = flash.GetComponent<Renderer>();
-        if (flashRenderer != null)
-        {
-            Material material = new Material(Shader.Find("Standard"));
-            material.color = new Color(1f, 0.5f, 0.1f);
-            flashRenderer.sharedMaterial = material;
-        }
-
+        EffectsManager.Instance.BigExplosion(center, 1f);
+        ExplosionDamage.Apply(center, grenadeRadius, grenadeDamage);
         Destroy(grenade);
-        Destroy(flash, 0.18f);
     }
 
     // Cura con un botiquin si falta vida.

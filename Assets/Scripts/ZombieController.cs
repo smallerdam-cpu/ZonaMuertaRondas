@@ -780,6 +780,8 @@ public class ZombieController : MonoBehaviour, IDamageable
     // Reinicia el Animator al reutilizar el zombie del pool.
     private void ResetAnimator(float speed)
     {
+        // El modelo visible cambia segun el tipo (Polyy): buscar su Animator.
+        animator = GetComponentInChildren<Animator>();
         if (animator == null)
         {
             return;

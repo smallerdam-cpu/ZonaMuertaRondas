@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -61,7 +62,7 @@ public class EffectsManager : MonoBehaviour
         shape.radius = 0.12f;
 
         ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
-        renderer.material = new Material(Shader.Find("Particles/Standard Unlit"));
+        renderer.material = CreateParticleMaterial();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
@@ -80,6 +81,9 @@ public class EffectsManager : MonoBehaviour
         ParticleSystem.MainModule main = particles.main;
         main.startColor = color;
         main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.5f, speed);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.8f);
+        main.gravityModifier = 1.2f;
         particles.Emit(count);
     }
 
@@ -106,5 +110,92 @@ public class EffectsManager : MonoBehaviour
     public void Muzzle(Vector3 position, Vector3 direction)
     {
         Burst(position + direction * 0.1f, new Color(1f, 0.75f, 0.2f), 8, 2.5f);
+    }
+
+    // Explosion grande real: bola de fuego suave, chispas, humo y destello de luz.
+    public void BigExplosion(Vector3 position, float scale)
+    {
+        // Bola de fuego: particulas grandes con textura suave.
+        ParticleSystem fireball = NextSystem();
+        fireball.transform.position = position;
+        ParticleSystem.MainModule main = fireball.main;
+        main.startColor = new Color(1f, 0.5f, 0.12f, 0.95f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2f * scale, 5f * scale);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.7f * scale, 1.3f * scale);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+        main.gravityModifier = -0.6f; // El fuego sube.
+        SetSoftTexture(fireball);
+        fireball.Emit(Mathf.RoundToInt(46 * scale));
+
+        // Chispas rapidas.
+        Burst(position, new Color(1f, 0.8f, 0.3f), Mathf.RoundToInt(60 * scale), 11f * scale);
+        // Humo oscuro que sube despues.
+        ParticleSystem smoke = NextSystem();
+        smoke.transform.position = position + Vector3.up * 0.5f;
+        ParticleSystem.MainModule smokeMain = smoke.main;
+        smokeMain.startColor = new Color(0.16f, 0.16f, 0.18f, 0.8f);
+        smokeMain.startSpeed = new ParticleSystem.MinMaxCurve(1f, 2.5f * scale);
+        smokeMain.startSize = new ParticleSystem.MinMaxCurve(0.8f * scale, 1.5f * scale);
+        smokeMain.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
+        smokeMain.gravityModifier = -0.8f;
+        SetSoftTexture(smoke);
+        smoke.Emit(Mathf.RoundToInt(30 * scale));
+
+        StartCoroutine(FlashRoutine(position, scale));
+    }
+
+    // Siguiente sistema del pool.
+    private ParticleSystem NextSystem()
+    {
+        ParticleSystem particles = pool[poolIndex];
+        poolIndex = (poolIndex + 1) % pool.Count;
+        return particles;
+    }
+
+    // Textura suave de humo para que no se vean cuadrados.
+    private void SetSoftTexture(ParticleSystem particles)
+    {
+        ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
+        if (renderer.material.mainTexture == null)
+        {
+            Texture2D softTexture = Resources.Load<Texture2D>("Efectos/humo");
+            if (softTexture != null) renderer.material.mainTexture = softTexture;
+        }
+    }
+
+    // Material de particulas transparente de verdad (sin cuadrados opacos).
+    public static Material CreateParticleMaterial()
+    {
+        Material material = new Material(Shader.Find("Particles/Standard Unlit"));
+        material.SetFloat("_Mode", 2f); // Transparent.
+        material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        material.SetInt("_ZWrite", 0);
+        material.EnableKeyword("_ALPHABLEND_ON");
+        material.renderQueue = 3000;
+        Texture2D softTexture = Resources.Load<Texture2D>("Efectos/humo");
+        if (softTexture != null) material.mainTexture = softTexture;
+        return material;
+    }
+
+    // Destello de luz breve de la explosion.
+    private IEnumerator FlashRoutine(Vector3 position, float scale)
+    {
+        GameObject holder = new GameObject("DestelloExplosion");
+        holder.transform.position = position + Vector3.up * 0.5f;
+        Light flash = holder.AddComponent<Light>();
+        flash.type = LightType.Point;
+        flash.color = new Color(1f, 0.55f, 0.18f);
+        flash.intensity = 6f * scale;
+        flash.range = 16f * scale;
+        flash.shadows = LightShadows.None;
+        float elapsed = 0f;
+        while (elapsed < 0.28f)
+        {
+            elapsed += Time.deltaTime;
+            flash.intensity = 6f * scale * Mathf.Clamp01(1f - elapsed / 0.28f);
+            yield return null;
+        }
+        Destroy(holder);
     }
 }
