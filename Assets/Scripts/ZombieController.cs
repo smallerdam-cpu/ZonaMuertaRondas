@@ -259,6 +259,21 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         agent.Warp(navMeshHit.position);
         agent.isStopped = false;
+        if (AudioManager.Instance != null && UnityEngine.Random.value < 0.35f)
+        {
+            if (zombieType == ZombieType.Jefe || zombieType == ZombieType.Bruto)
+            {
+                AudioManager.Instance.BossRoar();
+            }
+            else if (UnityEngine.Random.value < 0.5f)
+            {
+                AudioManager.Instance.ZombieGroan();
+            }
+            else
+            {
+                AudioManager.Instance.ZombieGrowl();
+            }
+        }
         return true;
     }
 
@@ -662,6 +677,7 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         nextAttackTime = Time.time + attackCooldown;
         PlayAttackAnimation();
+        if (AudioManager.Instance != null) AudioManager.Instance.ZombieAttack();
         barricade.TakeDamage(barricadeDamage);
     }
 
@@ -675,6 +691,7 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         nextAttackTime = Time.time + attackCooldown;
         PlayAttackAnimation();
+        if (AudioManager.Instance != null) AudioManager.Instance.ZombieAttack();
         playerHealth.TakeDamage(playerDamage, playerTransform.position, false);
     }
 

@@ -147,6 +147,11 @@ public class RoundDirector : MonoBehaviour
         nextSpawnTime = Time.time + 1f;
         Debug.Log("Ronda " + currentRound + ": " + zombiesToSpawn + " zombies" + (bossPending ? " + JEFE" : "") + ".");
         OnRoundStarted?.Invoke(currentRound, bossPending);
+        if (AudioManager.Instance != null)
+        {
+            if (bossPending) AudioManager.Instance.BossRoar();
+            else AudioManager.Instance.WaveStart();
+        }
     }
 
     // Aparece zombies respetando tope activo, intervalo y presion.
@@ -234,6 +239,7 @@ public class RoundDirector : MonoBehaviour
 
         Debug.Log("Ronda " + currentRound + " completada.");
         OnRoundCompleted?.Invoke(currentRound);
+        if (AudioManager.Instance != null) AudioManager.Instance.WaveCleared();
         state = DirectorState.Descanso;
         stateTimer = restTime;
         killStreak = 0;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 // Reproduce los efectos de sonido del juego.
@@ -14,6 +15,9 @@ public class AudioManager : MonoBehaviour
     private readonly List<AudioSource> sources = new List<AudioSource>();
     private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
     private int nextSource;
+    private AudioSource ambienceSource; // Viento en bucle.
+    private AudioSource hordeSource; // Horda lejana en bucle.
+    private AudioSource musicSource; // Musica de Suno en bucle.
 
     // Se registra como unico AudioManager y crea su reserva de fuentes.
     private void Awake()
@@ -36,6 +40,86 @@ public class AudioManager : MonoBehaviour
         }
 
         ApplyVolume();
+        RefreshSceneAudio();
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    // Al cambiar de escena ajusta musica y ambiente.
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        RefreshSceneAudio();
+    }
+
+    // Musica solo en el menu, ambiente solo en el juego.
+    private void RefreshSceneAudio()
+    {
+        bool inMenu = SceneManager.GetActiveScene().name == "Menu";
+        if (inMenu)
+        {
+            StopLoop(ref ambienceSource);
+            StopLoop(ref hordeSource);
+            if (musicSource == null) StartMusic();
+            else if (!musicSource.isPlaying) musicSource.Play();
+        }
+        else
+        {
+            if (musicSource != null) musicSource.Stop();
+            if (ambienceSource == null && hordeSource == null) StartAmbience();
+        }
+    }
+
+    // Detiene y borra una fuente en bucle.
+    private void StopLoop(ref AudioSource source)
+    {
+        if (source != null)
+        {
+            source.Stop();
+            Destroy(source);
+            source = null;
+        }
+    }
+
+    // Ambiente: viento y horda lejana en bucle, bajitos.
+    private void StartAmbience()
+    {
+        ambienceSource = CreateLoopSource("05_World_Apocalypse/wind_empty_city", 0.35f);
+        hordeSource = CreateLoopSource("03_Zombies/zombie_horde_far", 0.3f);
+    }
+
+    // Musica generada con Suno en Assets/Resources/Audio/musica.mp3.
+    // Si el archivo todavia no existe, no suena y no marca error.
+    private void StartMusic()
+    {
+        AudioClip clip = Resources.Load<AudioClip>("Audio/musica");
+        if (clip == null)
+        {
+            return;
+        }
+
+        musicSource = gameObject.AddComponent<AudioSource>();
+        musicSource.clip = clip;
+        musicSource.loop = true;
+        musicSource.volume = 0.4f;
+        musicSource.spatialBlend = 0f;
+        musicSource.Play();
+    }
+
+    // Crea una fuente en bucle para ambiente.
+    private AudioSource CreateLoopSource(string path, float volume)
+    {
+        AudioClip clip = LoadClip(path);
+        if (clip == null)
+        {
+            return null;
+        }
+
+        AudioSource source = gameObject.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.loop = true;
+        source.volume = volume;
+        source.spatialBlend = 0f;
+        source.Play();
+        return source;
     }
 
     // Aplica el volumen guardado en Ajustes a todo el juego.

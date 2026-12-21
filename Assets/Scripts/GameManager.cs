@@ -149,6 +149,7 @@ public class GameManager : MonoBehaviour
     private void HandlePlayerDied()
     {
         isGameOver = true;
+        if (AudioManager.Instance != null) AudioManager.Instance.GameOver();
         isPaused = false;
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;

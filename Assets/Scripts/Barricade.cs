@@ -51,6 +51,11 @@ public class Barricade : MonoBehaviour
         }
 
         currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (AudioManager.Instance != null)
+        {
+            if (IsBroken) AudioManager.Instance.BarricadeBreak();
+            else AudioManager.Instance.BarricadeHit();
+        }
         UpdatePlanks();
         UpdateBlocking();
     }
