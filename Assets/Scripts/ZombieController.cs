@@ -198,7 +198,7 @@ public class ZombieController : MonoBehaviour, IDamageable
     {
         spitProjectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         spitProjectile.name = "Escupitajo";
-        spitProjectile.transform.localScale = Vector3.one * 0.28f;
+        spitProjectile.transform.localScale = Vector3.one * 0.16f;
         spitProjectile.layer = LayerMask.NameToLayer("Ignore Raycast");
 
         Collider projectileCollider = spitProjectile.GetComponent<Collider>();
@@ -306,10 +306,11 @@ public class ZombieController : MonoBehaviour, IDamageable
                 tint = new Color(0.22f, 0.22f, 0.28f);
                 break;
             case ZombieType.Explosivo:
-                health *= 0.7f;
-                speed *= 1.25f;
-                transform.localScale = Vector3.one * 0.95f;
-                tint = new Color(1.3f, 0.75f, 0.3f);
+                health *= 0.9f;
+                speed *= 1.15f;
+                // Gordo: ancho de panza, listo para reventar.
+                transform.localScale = new Vector3(1.45f, 1.05f, 1.45f);
+                tint = new Color(0.55f, 1.3f, 0.35f);
                 break;
         }
 
@@ -569,10 +570,13 @@ public class ZombieController : MonoBehaviour, IDamageable
             Vector3 position = Vector3.Lerp(startPosition, targetPosition, progress);
             position.y += Mathf.Sin(progress * Mathf.PI) * 0.8f;
             spitProjectile.transform.position = position;
+            EffectsManager.Instance.Radioactive(position, 2);
             yield return null;
         }
 
         spitProjectile.SetActive(false);
+        EffectsManager.Instance.Radioactive(spitProjectile.transform.position, 25);
+        if (AudioManager.Instance != null) AudioManager.Instance.ZombieSpit();
 
         if (Vector3.Distance(spitProjectile.transform.position, playerTransform.position + Vector3.up) <= 1.4f &&
             playerHealth != null)
@@ -590,6 +594,15 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         currentHealth -= amount;
+        if (zombieType == ZombieType.Escupidor || zombieType == ZombieType.Explosivo)
+        {
+            EffectsManager.Instance.Radioactive(hitPoint, isHeadshot ? 22 : 12);
+        }
+        else
+        {
+            EffectsManager.Instance.Blood(hitPoint, isHeadshot ? 26 : 14);
+        }
+        if (AudioManager.Instance != null) AudioManager.Instance.ZombieHurt();
         UpdateHealthBar();
         StartCoroutine(HitFlashRoutine());
 
@@ -691,6 +704,22 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
         agent.enabled = false;
         SetCollidersEnabled(false);
+        Vector3 effectPosition = transform.position + Vector3.up * 1.1f;
+        if (zombieType == ZombieType.Explosivo)
+        {
+            EffectsManager.Instance.Explosion(effectPosition);
+            EffectsManager.Instance.Radioactive(effectPosition, 45);
+            if (AudioManager.Instance != null) AudioManager.Instance.Explosion();
+        }
+        else if (zombieType == ZombieType.Escupidor)
+        {
+            EffectsManager.Instance.Radioactive(effectPosition, 40);
+        }
+        else
+        {
+            EffectsManager.Instance.Blood(effectPosition, 35);
+        }
+        if (AudioManager.Instance != null) AudioManager.Instance.ZombieDeath();
         if (zombieType == ZombieType.Explosivo && playerHealth != null)
         {
             float explosionDistance = Vector3.Distance(transform.position, playerTransform.position);

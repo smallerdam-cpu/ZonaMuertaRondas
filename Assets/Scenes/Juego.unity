@@ -367,6 +367,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   poolSize: 24
   zombieModelPrefab: {fileID: 919132149155446097, guid: 92f2524de94984f409ebb39633bb154c, type: 3}
+  survivorModelPrefab: {fileID: 919132149155446097, guid: abaa56f0d96f50442b850ccb0d220e6a, type: 3}
   zombieAnimator: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
   spawnTestWave: 0
   testWaveCount: 8
@@ -582,6 +583,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1186060875
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1186060877}
+  - component: {fileID: 1186060876}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1186060876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186060875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 917fa4a5814289043b72ce68a9ab1357, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &1186060877
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186060875}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.879524, z: -8.009667}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1524421423
 GameObject:
   m_ObjectHideFlags: 0
@@ -596,6 +641,7 @@ GameObject:
   - component: {fileID: 1524421427}
   - component: {fileID: 1524421428}
   - component: {fileID: 1524421429}
+  - component: {fileID: 1524421430}
   m_Layer: 0
   m_Name: Jugador
   m_TagString: Player
@@ -688,6 +734,7 @@ MonoBehaviour:
   normalFieldOfView: 75
   aimFieldOfView: 55
   aimSmooth: 12
+  WeaponsEnabled: 1
 --- !u!114 &1524421428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -723,6 +770,26 @@ MonoBehaviour:
   armorPrice: 500
   medkitPrice: 400
   repairPrice: 600
+--- !u!114 &1524421430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524421423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aeaff247eb5a9604a8d924e0e7192ffa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  startGrenades: 2
+  startMedkits: 1
+  startPlates: 1
+  maxPerItem: 3
+  grenadeDamage: 160
+  grenadeRadius: 4
+  healAmount: 50
+  armorAmount: 50
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -734,3 +801,4 @@ SceneRoots:
   - {fileID: 977546934}
   - {fileID: 993668990}
   - {fileID: 694103352}
+  - {fileID: 1186060877}

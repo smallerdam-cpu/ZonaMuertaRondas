@@ -17,12 +17,14 @@ public class ShopController : MonoBehaviour
 
     [Header("Precios de apoyo")]
     [SerializeField] private int ammoPrice = 300; // Municion del arma equipada.
-    [SerializeField] private int armorPrice = 500; // +50 de armadura.
-    [SerializeField] private int medkitPrice = 400; // +50 de vida.
+    [SerializeField] private int grenadePrice = 250; // Una granada a la barra.
+    [SerializeField] private int armorPrice = 350; // Una placa a la barra.
+    [SerializeField] private int medkitPrice = 300; // Un botiquin a la barra.
     [SerializeField] private int repairPrice = 600; // Repara todas las barricadas.
 
     private WeaponController weaponController; // Armas del jugador.
     private PlayerHealth playerHealth; // Vida y armadura del jugador.
+    private InventoryController inventory; // Barra de 5 espacios.
     private bool isOpen; // True si la ventana esta abierta.
     private string message = ""; // Aviso de la ultima compra.
 
@@ -37,6 +39,7 @@ public class ShopController : MonoBehaviour
     {
         weaponController = GetComponent<WeaponController>();
         playerHealth = GetComponent<PlayerHealth>();
+        inventory = GetComponent<InventoryController>();
     }
 
     // Abre o cierra la tienda con E o B cerca de la maquina.
@@ -116,6 +119,7 @@ public class ShopController : MonoBehaviour
         }
 
         weaponController.GiveWeapon(type);
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
         message = displayName + " comprado y equipado.";
     }
 
@@ -135,6 +139,7 @@ public class ShopController : MonoBehaviour
 
         int amount = AmmoAmountForCurrentWeapon();
         weaponController.AddReserveAmmo(amount);
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
         message = "+" + amount + " balas para " + weaponController.CurrentWeaponName + ".";
     }
 
@@ -164,14 +169,21 @@ public class ShopController : MonoBehaviour
             return;
         }
 
-        if (!EconomyManager.Instance.SpendMoney(armorPrice))
+        if (inventory != null && inventory.Plates >= 3)
         {
-            message = "Dinero insuficiente para armadura.";
+            message = "Placas al maximo (3).";
             return;
         }
 
-        playerHealth.AddArmor(50f);
-        message = "+50 de armadura.";
+        if (!EconomyManager.Instance.SpendMoney(armorPrice))
+        {
+            message = "Dinero insuficiente para placa.";
+            return;
+        }
+
+        if (inventory != null) inventory.AddPlate();
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
+        message = "Placa guardada en el espacio 5.";
     }
 
     // Compra botiquin.
@@ -182,9 +194,9 @@ public class ShopController : MonoBehaviour
             return;
         }
 
-        if (playerHealth.CurrentHealth >= playerHealth.MaxHealth)
+        if (inventory != null && inventory.Medkits >= 3)
         {
-            message = "Vida completa, no necesitas botiquin.";
+            message = "Botiquines al maximo (3).";
             return;
         }
 
@@ -194,11 +206,37 @@ public class ShopController : MonoBehaviour
             return;
         }
 
-        playerHealth.Heal(50f);
-        message = "+50 de vida.";
+        if (inventory != null) inventory.AddMedkit();
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
+        message = "Botiquin guardado en el espacio 4.";
     }
 
     // Repara todas las barricadas del mapa.
+    // Compra una granada para el espacio 3.
+    private void BuyGrenade()
+    {
+        if (EconomyManager.Instance == null)
+        {
+            return;
+        }
+
+        if (inventory != null && inventory.Grenades >= 3)
+        {
+            message = "Granadas al maximo (3).";
+            return;
+        }
+
+        if (!EconomyManager.Instance.SpendMoney(grenadePrice))
+        {
+            message = "Dinero insuficiente para granada.";
+            return;
+        }
+
+        if (inventory != null) inventory.AddGrenade();
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
+        message = "Granada guardada en el espacio 3.";
+    }
+
     private void BuyRepair()
     {
         if (MapBootstrap.Instance == null || EconomyManager.Instance == null)
@@ -220,6 +258,7 @@ public class ShopController : MonoBehaviour
             }
         }
 
+        if (AudioManager.Instance != null) AudioManager.Instance.Buy();
         message = "Barricadas reparadas.";
     }
 
@@ -247,7 +286,7 @@ public class ShopController : MonoBehaviour
         }
 
         float width = 460f;
-        float height = 520f;
+        float height = 570f;
         Rect window = new Rect(
             (UiScale.Width - width) * 0.5f,
             (UiScale.Height - height) * 0.5f,
@@ -321,14 +360,21 @@ public class ShopController : MonoBehaviour
         y += buttonHeight + gap;
 
         if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
-            "Armadura +50  $" + armorPrice))
+            "Granada  $" + grenadePrice))
+        {
+            BuyGrenade();
+        }
+        y += buttonHeight + gap;
+
+        if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
+            "Placa de armadura  $" + armorPrice))
         {
             BuyArmor();
         }
         y += buttonHeight + gap;
 
         if (GUI.Button(new Rect(buttonX, y, buttonWidth, buttonHeight),
-            "Botiquin +50 vida  $" + medkitPrice))
+            "Botiquin  $" + medkitPrice))
         {
             BuyMedkit();
         }

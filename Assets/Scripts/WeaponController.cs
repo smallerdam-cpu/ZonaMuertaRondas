@@ -56,12 +56,19 @@ public class WeaponController : MonoBehaviour
     private readonly List<GameObject> impactPool = new List<GameObject>(); // Marcas de impacto reutilizables.
 
     private Camera playerCamera; // Camara principal.
-    private Transform viewModel; // Modelo simple del arma frente a la camara.
+    private Transform viewModel; // Contenedor del arma frente a la camara.
+    private readonly Dictionary<WeaponType, GameObject> viewModels =
+        new Dictionary<WeaponType, GameObject>(); // Modelo 3D de cada arma.
     private GameObject muzzleFlash; // Destello simple al disparar.
     private OwnedWeapon currentWeapon; // Arma equipada.
     private int currentWeaponIndex; // Indice del arma equipada.
     private float nextFireTime; // Momento en que puede disparar otra vez.
-    private bool isReloading; // True mientras recarga.
+    private bool isReloading;
+    private float reloadStartTime; // Inicio de la recarga para la barra.
+    private float reloadDuration = 1f; // Duracion de la recarga actual.
+    private readonly List<LineRenderer> tracerPool = new List<LineRenderer>(); // Balas visibles.
+    private int tracerIndex; // Siguiente trazadora a reutilizar. // True mientras recarga.
+    public bool WeaponsEnabled = true; // La barra lo apaga al elegir consumible.
     private bool isAiming; // True mientras apunta con clic derecho.
     private int impactPoolIndex; // Siguiente marca de impacto a reutilizar.
     private Vector3 viewModelBasePosition; // Posicion normal del arma en pantalla.
@@ -123,7 +130,7 @@ public class WeaponController : MonoBehaviour
         BuildCatalog();
         GiveWeapon(WeaponType.Pistola);
         CreateViewModel();
-        CreateImpactPool(12);
+        CreateTracerPool(16);
     }
 
     // Lee disparo, recarga, cambio de arma y apuntado cada frame.
@@ -170,17 +177,29 @@ public class WeaponController : MonoBehaviour
         }
     }
 
-    // Cambia de arma con teclas 1 y 2 si el jugador posee esa arma.
+    // La barra de 5 espacios manda el cambio de arma.
     private void HandleWeaponSwitch()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-        {
-            EquipWeapon(0);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
-            EquipWeapon(1);
-        }
+    }
+
+    // Equipa la pistola (espacio 1 de la barra).
+    public void EquipPistol()
+    {
+        EquipWeapon(0);
+    }
+
+    // Equipa el arma principal: la ultima comprada (espacio 2).
+    public bool EquipMainWeapon()
+    {
+        if (ownedWeapons.Count < 2) return false;
+        EquipWeapon(ownedWeapons.Count - 1);
+        return true;
+    }
+
+    // Nombre del arma principal para la barra, o vacio si no hay.
+    public string MainWeaponName()
+    {
+        return ownedWeapons.Count < 2 ? "" : ownedWeapons[ownedWeapons.Count - 1].Stats.DisplayName;
     }
 
     // Equipa un arma por indice y cancela cualquier recarga en curso.
@@ -196,6 +215,7 @@ public class WeaponController : MonoBehaviour
         currentWeaponIndex = index;
         currentWeapon = ownedWeapons[index];
         nextFireTime = Time.time + 0.25f;
+        ShowCurrentViewModel();
     }
 
     // Apunta con clic derecho acercando el FOV de la camara.
@@ -225,6 +245,7 @@ public class WeaponController : MonoBehaviour
     // Dispara con clic izquierdo segun si el arma es automatica o no.
     private void HandleFireInput()
     {
+        if (!WeaponsEnabled) return;
         if (currentWeapon == null || isReloading || Cursor.lockState != CursorLockMode.Locked)
         {
             return;
@@ -241,6 +262,7 @@ public class WeaponController : MonoBehaviour
 
         if (currentWeapon.AmmoInMagazine <= 0)
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.DryFire();
             StartReload();
             nextFireTime = Time.time + 0.3f;
             return;
@@ -252,6 +274,7 @@ public class WeaponController : MonoBehaviour
     // Ejecuta un disparo hitscan con raycast desde el centro de la camara.
     private void Shoot()
     {
+        PlayShootSound();
         currentWeapon.AmmoInMagazine--;
         nextFireTime = Time.time + currentWeapon.Stats.FireRate;
         ShowMuzzleFlash();
@@ -269,6 +292,11 @@ public class WeaponController : MonoBehaviour
                 QueryTriggerInteraction.Ignore);
 
             RaycastHit? closestHit = FindClosestValidHit(hitCount);
+
+            Vector3 endPoint = closestHit.HasValue
+                ? closestHit.Value.point
+                : cameraTransform.position + direction * currentWeapon.Stats.Range;
+            ShowTracer(MuzzleWorldPosition(), endPoint);
 
             if (closestHit.HasValue)
             {
@@ -362,6 +390,9 @@ public class WeaponController : MonoBehaviour
             return;
         }
 
+        if (AudioManager.Instance != null) AudioManager.Instance.Reload();
+        reloadStartTime = Time.time;
+        reloadDuration = currentWeapon.Stats.ReloadTime;
         StartCoroutine(ReloadRoutine());
     }
 
@@ -378,7 +409,8 @@ public class WeaponController : MonoBehaviour
         isReloading = false;
     }
 
-    // Crea el modelo simple del arma frente a la camara.
+    // Crea los modelos 3D de las armas frente a la camara.
+    // Los FBX estan en Assets/Resources/Armas y se cargan por nombre.
     private void CreateViewModel()
     {
         if (cameraTransform == null)
@@ -389,20 +421,94 @@ public class WeaponController : MonoBehaviour
         GameObject viewModelObject = new GameObject("ArmaVista");
         viewModel = viewModelObject.transform;
         viewModel.SetParent(cameraTransform);
-        viewModelBasePosition = new Vector3(0.32f, -0.28f, 0.55f);
+        viewModelBasePosition = new Vector3(0.3f, -0.26f, 0.5f);
         viewModel.localPosition = viewModelBasePosition;
         viewModel.localRotation = Quaternion.identity;
 
-        CreateViewPart("CuerpoArma", new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.11f, 0.42f), new Color(0.08f, 0.08f, 0.09f));
-        CreateViewPart("Canon", new Vector3(0f, 0.03f, 0.28f), new Vector3(0.04f, 0.04f, 0.22f), new Color(0.15f, 0.15f, 0.16f));
-        CreateViewPart("Empunadura", new Vector3(0f, -0.11f, -0.08f), new Vector3(0.06f, 0.16f, 0.08f), new Color(0.2f, 0.13f, 0.08f));
+        CreateWeaponModel(WeaponType.Pistola, "Armas/PROP_01_Pistol");
+        CreateWeaponModel(WeaponType.Subfusil, "Armas/PROP_04_SMG");
+        CreateWeaponModel(WeaponType.Rifle, "Armas/PROP_06_AssaultRifle");
+        CreateWeaponModel(WeaponType.Escopeta, "Armas/PROP_08_Shotgun");
+        CreateWeaponModel(WeaponType.Francotirador, "Armas/PROP_09_SniperRifle");
 
-        muzzleFlash = CreateViewPart(
-            "Destello",
-            new Vector3(0f, 0.03f, 0.42f),
-            new Vector3(0.12f, 0.12f, 0.12f),
-            new Color(1f, 0.75f, 0.2f));
+        muzzleFlash = CreateMuzzleFlash();
         muzzleFlash.SetActive(false);
+        ShowCurrentViewModel();
+    }
+
+    // Instancia el modelo de un arma y lo deja oculto hasta equiparla.
+    private void CreateWeaponModel(WeaponType type, string resourcePath)
+    {
+        GameObject prefab = Resources.Load<GameObject>(resourcePath);
+        if (prefab == null)
+        {
+            Debug.LogWarning("WeaponController: no se encontro Resources/" + resourcePath);
+            return;
+        }
+
+        GameObject model = Instantiate(prefab, viewModel);
+        model.name = "Modelo" + type;
+        model.transform.localPosition = Vector3.zero;
+        // El FBX entra acostado: -90 en X lo pone de pie y -90 en Y
+        // gira el canon hacia el frente de la camara.
+        model.transform.localRotation = Quaternion.Euler(-90f, 90f, 0f);
+        model.transform.localScale = Vector3.one * 140f;
+        SetLayerRecursive(model, LayerMask.NameToLayer("Ignore Raycast"));
+        model.SetActive(false);
+        viewModels[type] = model;
+    }
+
+    // Muestra solo el modelo del arma equipada.
+    private void ShowCurrentViewModel()
+    {
+        foreach (KeyValuePair<WeaponType, GameObject> pair in viewModels)
+        {
+            pair.Value.SetActive(currentWeapon != null && pair.Key == currentWeapon.Type);
+        }
+    }
+
+    // Pone el modelo y sus hijos en una capa para que no bloquee disparos.
+    private void SetLayerRecursive(GameObject target, int layer)
+    {
+        target.layer = layer;
+        foreach (Transform child in target.transform)
+        {
+            SetLayerRecursive(child.gameObject, layer);
+        }
+    }
+
+    // Fogonazo real: dos planos cruzados amarillos en la punta del canon.
+    private GameObject CreateMuzzleFlash()
+    {
+        GameObject flash = new GameObject("Destello");
+        flash.transform.SetParent(viewModel);
+        flash.transform.localPosition = new Vector3(0f, 0.05f, 0.5f);
+        flash.layer = LayerMask.NameToLayer("Ignore Raycast");
+
+        Material material = new Material(Shader.Find("Unlit/Transparent"));
+        Texture2D flashTexture = Resources.Load<Texture2D>("Efectos/fogonazo");
+        if (flashTexture != null)
+        {
+            material.mainTexture = flashTexture;
+        }
+        material.color = new Color(1f, 0.85f, 0.45f);
+
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            plane.name = "Llama" + (i + 1);
+            plane.transform.SetParent(flash.transform);
+            plane.transform.localPosition = Vector3.zero;
+            plane.transform.localRotation = Quaternion.Euler(0f, i * 90f, 45f);
+            plane.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
+            plane.layer = LayerMask.NameToLayer("Ignore Raycast");
+            Collider planeCollider = plane.GetComponent<Collider>();
+            if (planeCollider != null) Destroy(planeCollider);
+            Renderer planeRenderer = plane.GetComponent<Renderer>();
+            if (planeRenderer != null) planeRenderer.sharedMaterial = material;
+        }
+
+        return flash;
     }
 
     // Crea una pieza del modelo de arma sin collider.
@@ -445,6 +551,9 @@ public class WeaponController : MonoBehaviour
     // Apaga el destello despues de 0.04 segundos.
     private IEnumerator MuzzleFlashRoutine()
     {
+        muzzleFlash.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+        float flashScale = Random.Range(0.8f, 1.25f);
+        muzzleFlash.transform.localScale = Vector3.one * flashScale;
         muzzleFlash.SetActive(true);
         yield return new WaitForSeconds(0.04f);
         muzzleFlash.SetActive(false);
@@ -500,19 +609,57 @@ public class WeaponController : MonoBehaviour
         }
     }
 
+    // Posicion mundial aproximada de la punta del canon.
+    private Vector3 MuzzleWorldPosition()
+    {
+        return cameraTransform.position
+            + cameraTransform.right * 0.28f
+            + cameraTransform.up * -0.2f
+            + cameraTransform.forward * 0.9f;
+    }
+
+    // Crea lineas trazadoras reutilizables para las balas visibles.
+    private void CreateTracerPool(int count)
+    {
+        Material material = new Material(Shader.Find("Particles/Standard Unlit"));
+        material.color = new Color(1f, 0.85f, 0.35f);
+        for (int i = 0; i < count; i++)
+        {
+            GameObject tracerObject = new GameObject("Bala" + (i + 1));
+            LineRenderer line = tracerObject.AddComponent<LineRenderer>();
+            line.material = material;
+            line.startWidth = 0.012f;
+            line.endWidth = 0.008f;
+            line.positionCount = 2;
+            line.enabled = false;
+            tracerPool.Add(line);
+        }
+    }
+
+    // Muestra una bala visible del canon al punto de impacto.
+    private void ShowTracer(Vector3 from, Vector3 to)
+    {
+        if (tracerPool.Count == 0) return;
+        LineRenderer line = tracerPool[tracerIndex];
+        tracerIndex = (tracerIndex + 1) % tracerPool.Count;
+        line.SetPosition(0, from);
+        line.SetPosition(1, to);
+        line.enabled = true;
+        StartCoroutine(HideTracerRoutine(line));
+    }
+
+    // Oculta la trazadora tras un instante.
+    private IEnumerator HideTracerRoutine(LineRenderer line)
+    {
+        yield return new WaitForSeconds(0.04f);
+        if (line != null) line.enabled = false;
+    }
+
     // Muestra una marca de impacto reutilizada en el punto golpeado.
     private void ShowImpact(Vector3 point)
     {
-        if (impactPool.Count == 0)
-        {
-            return;
-        }
-
-        GameObject impact = impactPool[impactPoolIndex];
-        impactPoolIndex = (impactPoolIndex + 1) % impactPool.Count;
-        impact.transform.position = point;
-        impact.SetActive(true);
-        StartCoroutine(HideImpactRoutine(impact));
+        // Chispas de impacto, sin bola.
+        EffectsManager.Instance.Burst(point, new Color(1f, 0.8f, 0.4f), 6, 2f);
     }
 
     // Oculta la marca de impacto despues de 0.12 segundos.
@@ -531,6 +678,24 @@ public class WeaponController : MonoBehaviour
 
         GUI.color = Color.white;
         GUI.Label(new Rect(centerX - 10f, centerY - 10f, 20f, 20f), "+");
+
+        if (isReloading)
+        {
+            float progress = Mathf.Clamp01((Time.time - reloadStartTime) / reloadDuration);
+            float barWidth = 220f;
+            float barX = centerX - barWidth * 0.5f;
+            float barY = centerY + 36f;
+            GUI.color = new Color(0f, 0f, 0f, 0.65f);
+            GUI.Box(new Rect(barX, barY, barWidth, 16f), "");
+            GUI.color = new Color(1f, 0.75f, 0.15f);
+            GUI.Box(new Rect(barX + 2f, barY + 2f, (barWidth - 4f) * progress, 12f), "");
+            GUI.color = Color.white;
+            GUIStyle reloadStyle = new GUIStyle(GUI.skin.label);
+            reloadStyle.fontSize = 15;
+            reloadStyle.fontStyle = FontStyle.Bold;
+            reloadStyle.alignment = TextAnchor.MiddleCenter;
+            GUI.Label(new Rect(barX, barY - 24f, barWidth, 22f), "RECARGANDO", reloadStyle);
+        }
 
         string ammoText = CurrentWeaponName + "  " + AmmoInMagazine + " / " + ReserveAmmo;
         if (isReloading)
@@ -617,5 +782,20 @@ public class WeaponController : MonoBehaviour
             Spread = 0.002f,
             Range = 200f
         };
+    }
+
+    // Sonido de disparo segun el arma equipada.
+    private void PlayShootSound()
+    {
+        if (AudioManager.Instance == null) return;
+
+        switch (currentWeapon.Type)
+        {
+            case WeaponType.Subfusil: AudioManager.Instance.ShootSmg(); break;
+            case WeaponType.Escopeta: AudioManager.Instance.ShootShotgun(); break;
+            case WeaponType.Rifle: AudioManager.Instance.ShootRifle(); break;
+            case WeaponType.Francotirador: AudioManager.Instance.ShootSniper(); break;
+            default: AudioManager.Instance.ShootPistol(); break;
+        }
     }
 }

@@ -10,6 +10,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     private float currentHealth; // Vida actual.
     private float currentArmor; // Armadura actual.
+    private float damageFlash; // Rojo fuerte justo al recibir dano, baja solo.
 
     // Se avisa cuando el jugador muere.
     public event Action OnDied;
@@ -71,6 +72,12 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         }
 
         currentHealth = Mathf.Max(0f, currentHealth - remainingDamage);
+        damageFlash = Mathf.Clamp01(damageFlash + amount / 35f);
+        if (AudioManager.Instance != null)
+        {
+            if (IsDead) AudioManager.Instance.PlayerDeath();
+            else AudioManager.Instance.PlayerHurt();
+        }
 
         if (IsDead)
         {
@@ -97,10 +104,31 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         }
     }
 
-    // Dibuja vida y armadura temporales hasta el HUD definitivo.
+    // Baja el destello rojo con el tiempo.
+    private void Update()
+    {
+        damageFlash = Mathf.Max(0f, damageFlash - Time.deltaTime * 1.4f);
+    }
+
+    // Pantalla roja segun dano y vida restante, mas vida y armadura.
     private void OnGUI()
     {
         UiScale.Apply();
+
+        float healthRatio = maxHealth > 0f ? currentHealth / maxHealth : 0f;
+        float lowHealthRed = healthRatio < 0.55f
+            ? (0.55f - healthRatio) / 0.55f * 0.45f
+            : 0f;
+        float pulse = healthRatio < 0.3f && !IsDead
+            ? (Mathf.Sin(Time.time * 6f) * 0.5f + 0.5f) * 0.12f
+            : 0f;
+        float redAlpha = IsDead ? 0.75f : Mathf.Clamp01(damageFlash * 0.55f + lowHealthRed + pulse);
+        if (redAlpha > 0.01f)
+        {
+            GUI.color = new Color(0.75f, 0f, 0f, redAlpha);
+            GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
+        }
+
         GUI.color = IsDead ? Color.red : Color.white;
         string healthText = IsDead
             ? "MUERTO"

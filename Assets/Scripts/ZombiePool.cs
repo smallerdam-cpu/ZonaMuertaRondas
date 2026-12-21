@@ -16,6 +16,7 @@ public class ZombiePool : MonoBehaviour
 
     [Header("Modelo real")]
     [SerializeField] private GameObject zombieModelPrefab; // char_zombie_walker_male del pack.
+    [SerializeField] private GameObject survivorModelPrefab; // char_survivor_male: segundo aspecto.
     [SerializeField] private RuntimeAnimatorController zombieAnimator; // ZombieAnimator con walk_loop.
 
     [Header("Oleada de prueba temporal")]
@@ -49,7 +50,7 @@ public class ZombiePool : MonoBehaviour
 
         for (int i = 0; i < poolSize; i++)
         {
-            ZombieController zombie = CreateZombie(i + 1);
+            ZombieController zombie = CreateZombie(i + 1, i % 2 == 1);
             zombie.gameObject.SetActive(false);
             availableZombies.Enqueue(zombie);
         }
@@ -117,7 +118,7 @@ public class ZombiePool : MonoBehaviour
     }
 
     // Crea un zombie con modelo real, colliders invisibles y agente.
-    private ZombieController CreateZombie(int number)
+    private ZombieController CreateZombie(int number, bool useSurvivorModel)
     {
         GameObject zombieObject = new GameObject("Zombie" + number);
         zombieObject.transform.SetParent(transform);
@@ -149,10 +150,17 @@ public class ZombiePool : MonoBehaviour
             true,
             false);
 
-        if (zombieModelPrefab != null)
+        // Mitad del pool con cada modelo para variedad visual.
+        // El Animator es el mismo: ambos rigs son Humanoid y las
+        // animaciones de zombie se aplican al superviviente infectado.
+        GameObject modelPrefab = useSurvivorModel && survivorModelPrefab != null
+            ? survivorModelPrefab
+            : zombieModelPrefab;
+
+        if (modelPrefab != null)
         {
             // Modelo real del pack como hijo visual del zombie del pool.
-            GameObject model = Instantiate(zombieModelPrefab, zombieObject.transform);
+            GameObject model = Instantiate(modelPrefab, zombieObject.transform);
             model.name = "Modelo";
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
