@@ -525,8 +525,9 @@ public class WeaponController : MonoBehaviour
     // Dibuja mira y municion temporales hasta el HUD definitivo.
     private void OnGUI()
     {
-        float centerX = Screen.width * 0.5f;
-        float centerY = Screen.height * 0.5f;
+        UiScale.Apply();
+        float centerX = UiScale.Width * 0.5f;
+        float centerY = UiScale.Height * 0.5f;
 
         GUI.color = Color.white;
         GUI.Label(new Rect(centerX - 10f, centerY - 10f, 20f, 20f), "+");
@@ -537,7 +538,11 @@ public class WeaponController : MonoBehaviour
             ammoText += "  RECARGANDO";
         }
 
-        GUI.Label(new Rect(Screen.width - 260f, Screen.height - 50f, 240f, 30f), ammoText);
+        GUIStyle ammoStyle = new GUIStyle(GUI.skin.label);
+        ammoStyle.fontSize = 18;
+        ammoStyle.fontStyle = FontStyle.Bold;
+        ammoStyle.alignment = TextAnchor.MiddleRight;
+        GUI.Label(new Rect(UiScale.Width - 320f, UiScale.Height - 50f, 300f, 30f), ammoText, ammoStyle);
     }
 
     // Define dano, cargador, cadencia y dispersion de cada arma.

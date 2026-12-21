@@ -172,6 +172,7 @@ public class GameManager : MonoBehaviour
     // Ventanas de pausa y fin de juego.
     private void OnGUI()
     {
+        UiScale.Apply();
         DrawBanner();
 
         if (isGameOver)
@@ -199,7 +200,7 @@ public class GameManager : MonoBehaviour
         bannerStyle.normal.textColor = bannerColor;
 
         GUI.Label(
-            new Rect(0f, Screen.height * 0.30f, Screen.width, 84f),
+            new Rect(0f, UiScale.Height * 0.30f, UiScale.Width, 84f),
             bannerText,
             bannerStyle);
     }
@@ -325,8 +326,8 @@ public class GameManager : MonoBehaviour
     private Rect CenteredWindow(float width, float height)
     {
         return new Rect(
-            (Screen.width - width) * 0.5f,
-            (Screen.height - height) * 0.5f,
+            (UiScale.Width - width) * 0.5f,
+            (UiScale.Height - height) * 0.5f,
             width,
             height);
     }

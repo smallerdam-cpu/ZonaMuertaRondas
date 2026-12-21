@@ -151,6 +151,7 @@ public class EconomyManager : MonoBehaviour
     // HUD temporal de dinero y puntos arriba a la izquierda.
     private void OnGUI()
     {
+        UiScale.Apply();
         GUIStyle style = new GUIStyle(GUI.skin.label);
         style.fontSize = 20;
         style.fontStyle = FontStyle.Bold;

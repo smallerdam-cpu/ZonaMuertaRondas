@@ -366,6 +366,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   poolSize: 24
+  zombieModelPrefab: {fileID: 919132149155446097, guid: 92f2524de94984f409ebb39633bb154c, type: 3}
+  zombieAnimator: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
   spawnTestWave: 0
   testWaveCount: 8
   testSpawnInterval: 2

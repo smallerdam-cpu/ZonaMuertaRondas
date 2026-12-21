@@ -32,6 +32,7 @@ public class MainMenuController : MonoBehaviour
     // Dibuja titulo, botones y paneles del menu.
     private void OnGUI()
     {
+        UiScale.Apply();
         GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
         titleStyle.fontSize = 54;
         titleStyle.fontStyle = FontStyle.Bold;
@@ -39,7 +40,7 @@ public class MainMenuController : MonoBehaviour
         titleStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
 
         GUI.Label(
-            new Rect(0f, Screen.height * 0.12f, Screen.width, 70f),
+            new Rect(0f, UiScale.Height * 0.12f, UiScale.Width, 70f),
             "ZONA MUERTA: RONDAS",
             titleStyle);
 
@@ -49,14 +50,14 @@ public class MainMenuController : MonoBehaviour
         subtitleStyle.normal.textColor = Color.white;
 
         GUI.Label(
-            new Rect(0f, Screen.height * 0.12f + 72f, Screen.width, 30f),
+            new Rect(0f, UiScale.Height * 0.12f + 72f, UiScale.Width, 30f),
             "Sobrevive a la horda. Compra en la maquina. Aguanta al Jefe.",
             subtitleStyle);
 
         float buttonWidth = 320f;
         float buttonHeight = 52f;
-        float x = (Screen.width - buttonWidth) * 0.5f;
-        float y = Screen.height * 0.36f;
+        float x = (UiScale.Width - buttonWidth) * 0.5f;
+        float y = UiScale.Height * 0.36f;
         float gap = 14f;
 
         if (isLoading)
@@ -116,7 +117,7 @@ public class MainMenuController : MonoBehaviour
         headingStyle.alignment = TextAnchor.MiddleCenter;
         headingStyle.normal.textColor = Color.white;
 
-        GUI.Label(new Rect(0f, Screen.height * 0.30f, Screen.width, 44f),
+        GUI.Label(new Rect(0f, UiScale.Height * 0.30f, UiScale.Width, 44f),
             "ELIGE TU PERSONAJE", headingStyle);
 
         GUIStyle pointsStyle = new GUIStyle(GUI.skin.label);
@@ -124,7 +125,7 @@ public class MainMenuController : MonoBehaviour
         pointsStyle.alignment = TextAnchor.MiddleCenter;
         pointsStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
 
-        GUI.Label(new Rect(0f, Screen.height * 0.30f + 48f, Screen.width, 28f),
+        GUI.Label(new Rect(0f, UiScale.Height * 0.30f + 48f, UiScale.Width, 28f),
             "Puntos de tu perfil: " + PlayerProfile.ProfilePoints +
             "   (pronto: mas personajes comprables aqui)",
             pointsStyle);
@@ -133,15 +134,15 @@ public class MainMenuController : MonoBehaviour
         float cardHeight = 190f;
         float gap = 24f;
         float totalWidth = cardWidth * 3f + gap * 2f;
-        float x = (Screen.width - totalWidth) * 0.5f;
-        float y = Screen.height * 0.30f + 96f;
+        float x = (UiScale.Width - totalWidth) * 0.5f;
+        float y = UiScale.Height * 0.30f + 96f;
 
         DrawCharacterCard(CharacterType.Soldado, x, y, cardWidth, cardHeight);
         DrawCharacterCard(CharacterType.Explorador, x + cardWidth + gap, y, cardWidth, cardHeight);
         DrawCharacterCard(CharacterType.Tanque, x + (cardWidth + gap) * 2f, y, cardWidth, cardHeight);
 
         float buttonWidth = 320f;
-        float buttonX = (Screen.width - buttonWidth) * 0.5f;
+        float buttonX = (UiScale.Width - buttonWidth) * 0.5f;
         float buttonY = y + cardHeight + 28f;
 
         CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
@@ -220,7 +221,7 @@ public class MainMenuController : MonoBehaviour
         headingStyle.alignment = TextAnchor.MiddleCenter;
         headingStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
 
-        GUI.Label(new Rect(0f, Screen.height * 0.38f, Screen.width, 54f),
+        GUI.Label(new Rect(0f, UiScale.Height * 0.38f, UiScale.Width, 54f),
             "CARGANDO PARTIDA", headingStyle);
 
         CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
@@ -229,19 +230,19 @@ public class MainMenuController : MonoBehaviour
         infoStyle.alignment = TextAnchor.MiddleCenter;
         infoStyle.normal.textColor = Color.white;
 
-        GUI.Label(new Rect(0f, Screen.height * 0.38f + 62f, Screen.width, 30f),
+        GUI.Label(new Rect(0f, UiScale.Height * 0.38f + 62f, UiScale.Width, 30f),
             "Personaje: " + selected.DisplayName + "   Preparando mapa y horda...",
             infoStyle);
 
         float barWidth = 520f;
         float barHeight = 28f;
-        float x = (Screen.width - barWidth) * 0.5f;
-        float y = Screen.height * 0.38f + 112f;
+        float x = (UiScale.Width - barWidth) * 0.5f;
+        float y = UiScale.Height * 0.38f + 112f;
 
         GUI.Box(new Rect(x, y, barWidth, barHeight), "");
         GUI.Box(new Rect(x + 3f, y + 3f, (barWidth - 6f) * loadProgress, barHeight - 6f), "");
 
-        GUI.Label(new Rect(0f, y + barHeight + 12f, Screen.width, 30f),
+        GUI.Label(new Rect(0f, y + barHeight + 12f, UiScale.Width, 30f),
             Mathf.RoundToInt(loadProgress * 100f) + "%", infoStyle);
     }
 

@@ -14,6 +14,10 @@ public class ZombiePool : MonoBehaviour
     [Header("Pool")]
     [SerializeField] private int poolSize = 24; // Maximo de zombies activos a la vez.
 
+    [Header("Modelo real")]
+    [SerializeField] private GameObject zombieModelPrefab; // char_zombie_walker_male del pack.
+    [SerializeField] private RuntimeAnimatorController zombieAnimator; // ZombieAnimator con walk_loop.
+
     [Header("Oleada de prueba temporal")]
     [SerializeField] private bool spawnTestWave = false; // Apagar cuando exista director de rondas.
     [SerializeField] private int testWaveCount = 8; // Zombies de la prueba.
@@ -112,7 +116,7 @@ public class ZombiePool : MonoBehaviour
         return position;
     }
 
-    // Crea un zombie con cuerpo, cabeza, brazos y agente de navegacion.
+    // Crea un zombie con modelo real, colliders invisibles y agente.
     private ZombieController CreateZombie(int number)
     {
         GameObject zombieObject = new GameObject("Zombie" + number);
@@ -122,78 +126,53 @@ public class ZombiePool : MonoBehaviour
         zombieObject.SetActive(false);
 
         zombieObject.AddComponent<NavMeshAgent>();
-        ZombieController zombie = zombieObject.AddComponent<ZombieController>();
-        zombie.OnDied += HandleZombieDied;
 
-        Color skinColor = new Color(0.35f, 0.55f, 0.3f);
-        Color shirtColor = new Color(0.25f, 0.2f, 0.35f);
-        Color pantsColor = new Color(0.15f, 0.15f, 0.18f);
-
-        // Cuerpo: capsula con collider para recibir disparos.
-        GameObject body = CreatePart(
+        // Colliders invisibles: reciben disparos sin tapar el modelo.
+        // La cabeza conserva su collider propio para el headshot.
+        CreatePart(
             "Cuerpo",
             PrimitiveType.Capsule,
             new Vector3(0f, 0.95f, 0f),
             new Vector3(0.65f, 0.75f, 0.65f),
-            shirtColor,
+            Color.white,
             zombieObject.transform,
-            true);
+            true,
+            false);
 
-        // Cabeza: esfera con collider propio para headshot.
         CreatePart(
             "Cabeza",
             PrimitiveType.Sphere,
             new Vector3(0f, 1.72f, 0f),
             Vector3.one * 0.42f,
-            skinColor,
+            Color.white,
             zombieObject.transform,
-            true);
-
-        // Brazos hacia adelante, solo visuales.
-        CreatePart(
-            "BrazoIzquierdo",
-            PrimitiveType.Capsule,
-            new Vector3(-0.42f, 1.25f, 0.35f),
-            new Vector3(0.18f, 0.45f, 0.18f),
-            skinColor,
-            zombieObject.transform,
-            false).transform.rotation = Quaternion.Euler(80f, 0f, 0f);
-
-        CreatePart(
-            "BrazoDerecho",
-            PrimitiveType.Capsule,
-            new Vector3(0.42f, 1.25f, 0.35f),
-            new Vector3(0.18f, 0.45f, 0.18f),
-            skinColor,
-            zombieObject.transform,
-            false).transform.rotation = Quaternion.Euler(80f, 0f, 0f);
-
-        // Piernas solo visuales.
-        CreatePart(
-            "PiernaIzquierda",
-            PrimitiveType.Capsule,
-            new Vector3(-0.18f, 0.4f, 0f),
-            new Vector3(0.22f, 0.42f, 0.22f),
-            pantsColor,
-            zombieObject.transform,
+            true,
             false);
 
-        CreatePart(
-            "PiernaDerecha",
-            PrimitiveType.Capsule,
-            new Vector3(0.18f, 0.4f, 0f),
-            new Vector3(0.22f, 0.42f, 0.22f),
-            pantsColor,
-            zombieObject.transform,
-            false);
-
-        // El cuerpo no debe empujar fisicamente; manda el NavMeshAgent.
-        Rigidbody bodyRigidbody = body.GetComponent<Rigidbody>();
-        if (bodyRigidbody != null)
+        if (zombieModelPrefab != null)
         {
-            Destroy(bodyRigidbody);
+            // Modelo real del pack como hijo visual del zombie del pool.
+            GameObject model = Instantiate(zombieModelPrefab, zombieObject.transform);
+            model.name = "Modelo";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            Animator animator = model.GetComponent<Animator>();
+            if (animator != null)
+            {
+                animator.runtimeAnimatorController = zombieAnimator;
+                animator.applyRootMotion = false; // Manda el NavMeshAgent.
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            }
+        }
+        else
+        {
+            Debug.LogError("ZombiePool: falta asignar Zombie Model Prefab en el Inspector.");
         }
 
+        ZombieController zombie = zombieObject.AddComponent<ZombieController>();
+        zombie.OnDied += HandleZombieDied;
         return zombie;
     }
 
@@ -205,7 +184,8 @@ public class ZombiePool : MonoBehaviour
         Vector3 scale,
         Color color,
         Transform parent,
-        bool keepCollider)
+        bool keepCollider,
+        bool visible)
     {
         GameObject part = GameObject.CreatePrimitive(primitive);
         part.name = partName;
@@ -226,6 +206,7 @@ public class ZombiePool : MonoBehaviour
         Renderer partRenderer = part.GetComponent<Renderer>();
         if (partRenderer != null)
         {
+            partRenderer.enabled = visible;
             Material material = new Material(Shader.Find("Standard"));
             material.color = color;
             partRenderer.sharedMaterial = material;

@@ -292,6 +292,7 @@ public class RoundDirector : MonoBehaviour
     // Dibuja ronda, restantes, presion y fase hasta el HUD definitivo.
     private void OnGUI()
     {
+        UiScale.Apply();
         GUI.color = Color.white;
         string text;
 
@@ -309,6 +310,9 @@ public class RoundDirector : MonoBehaviour
                    "s   Tiempo de compra";
         }
 
-        GUI.Label(new Rect(20f, 20f, 700f, 30f), text);
+        GUIStyle style = new GUIStyle(GUI.skin.label);
+        style.fontSize = 17;
+        style.fontStyle = FontStyle.Bold;
+        GUI.Label(new Rect(20f, 14f, 760f, 30f), text, style);
     }
 }

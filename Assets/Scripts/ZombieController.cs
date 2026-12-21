@@ -46,6 +46,9 @@ public class ZombieController : MonoBehaviour, IDamageable
     private bool isLeaping; // True mientras el Saltador esta en el aire.
     private float nextBossSummonTime; // Momento en que el Jefe invoca corredores.
     private bool isCharging; // True mientras el Jefe embiste.
+    private Animator animator; // Animaciones del modelo real.
+    private float nextHitAnimTime; // Limita la animacion de golpe recibido.
+    private Color[] baseColors; // Colores originales del modelo.
 
     // Se avisa al morir indicando si el golpe final fue headshot.
     public event Action<ZombieController, ZombieType, bool> OnDied;
@@ -68,12 +71,15 @@ public class ZombieController : MonoBehaviour, IDamageable
         agent.autoBraking = false;
         agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
+        animator = GetComponentInChildren<Animator>();
         bodyRenderers = GetComponentsInChildren<Renderer>();
         originalColors = new Color[bodyRenderers.Length];
+        baseColors = new Color[bodyRenderers.Length];
 
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
-            originalColors[i] = bodyRenderers[i].material.color;
+            baseColors[i] = bodyRenderers[i].material.color;
+            originalColors[i] = baseColors[i];
         }
 
         CreateSpitProjectile();
@@ -237,6 +243,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         transform.rotation = Quaternion.identity;
         SetCollidersEnabled(true);
         RestoreColors();
+        ResetAnimator(speed);
 
         agent.enabled = true;
         agent.speed = speed;
@@ -261,7 +268,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         playerDamage = 10f;
         barricadeDamage = 15f;
         transform.localScale = Vector3.one;
-        Color tint = new Color(0.35f, 0.55f, 0.3f);
+        Color tint = Color.white; // Normal: colores originales del modelo.
 
         switch (zombieType)
         {
@@ -269,7 +276,7 @@ public class ZombieController : MonoBehaviour, IDamageable
                 health *= 0.65f;
                 speed *= 1.65f;
                 transform.localScale = Vector3.one * 0.92f;
-                tint = new Color(0.75f, 0.8f, 0.25f);
+                tint = new Color(1.2f, 1.15f, 0.45f);
                 break;
             case ZombieType.Bruto:
                 health *= 4f;
@@ -277,18 +284,18 @@ public class ZombieController : MonoBehaviour, IDamageable
                 playerDamage = 25f;
                 barricadeDamage = 35f;
                 transform.localScale = Vector3.one * 1.35f;
-                tint = new Color(0.45f, 0.16f, 0.14f);
+                tint = new Color(1.25f, 0.45f, 0.4f);
                 break;
             case ZombieType.Saltador:
                 health *= 0.85f;
                 speed *= 1.15f;
                 transform.localScale = Vector3.one * 0.9f;
-                tint = new Color(0.5f, 0.3f, 0.7f);
+                tint = new Color(0.85f, 0.55f, 1.25f);
                 break;
             case ZombieType.Escupidor:
                 health *= 0.9f;
                 speed *= 0.9f;
-                tint = new Color(0.15f, 0.65f, 0.6f);
+                tint = new Color(0.45f, 1.15f, 1.05f);
                 break;
             case ZombieType.Jefe:
                 health *= 10f;
@@ -296,20 +303,22 @@ public class ZombieController : MonoBehaviour, IDamageable
                 playerDamage = 40f;
                 barricadeDamage = 80f;
                 transform.localScale = Vector3.one * 1.8f;
-                tint = new Color(0.12f, 0.12f, 0.14f);
+                tint = new Color(0.22f, 0.22f, 0.28f);
                 break;
             case ZombieType.Explosivo:
                 health *= 0.7f;
                 speed *= 1.25f;
                 transform.localScale = Vector3.one * 0.95f;
-                tint = new Color(0.95f, 0.5f, 0.1f);
+                tint = new Color(1.3f, 0.75f, 0.3f);
                 break;
         }
 
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
-            originalColors[i] = tint;
-            bodyRenderers[i].material.color = tint;
+            // Tinte como multiplicador: el especial se distingue sin
+            // borrar los colores de ropa y piel del modelo.
+            originalColors[i] = baseColors[i] * tint;
+            bodyRenderers[i].material.color = originalColors[i];
         }
     }
 
@@ -433,6 +442,7 @@ public class ZombieController : MonoBehaviour, IDamageable
     // Golpe de suelo del Jefe: dano en area si estas cerca.
     private void GroundSlam()
     {
+        PlayAttackAnimation();
         agent.isStopped = true;
         FaceTarget(playerTransform.position);
 
@@ -583,6 +593,12 @@ public class ZombieController : MonoBehaviour, IDamageable
         UpdateHealthBar();
         StartCoroutine(HitFlashRoutine());
 
+        if (currentHealth > 0f && Time.time >= nextHitAnimTime && animator != null)
+        {
+            nextHitAnimTime = Time.time + 0.45f;
+            animator.SetTrigger("Golpe");
+        }
+
         if (currentHealth <= 0f)
         {
             Die(isHeadshot);
@@ -632,6 +648,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         nextAttackTime = Time.time + attackCooldown;
+        PlayAttackAnimation();
         barricade.TakeDamage(barricadeDamage);
     }
 
@@ -644,6 +661,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         nextAttackTime = Time.time + attackCooldown;
+        PlayAttackAnimation();
         playerHealth.TakeDamage(playerDamage, playerTransform.position, false);
     }
 
@@ -683,26 +701,58 @@ public class ZombieController : MonoBehaviour, IDamageable
             }
         }
 
+        if (animator != null)
+        {
+            animator.SetBool("Corriendo", false);
+            animator.SetTrigger("Morir");
+        }
+
         OnDied?.Invoke(this, zombieType, wasHeadshot);
         StartCoroutine(DeathRoutine());
     }
 
-    // Cae de espaldas y se desactiva para volver al pool.
+    // Baja el cuerpo al suelo durante la animacion de muerte:
+    // el clip deja el modelo flotando sobre el piso.
     private IEnumerator DeathRoutine()
     {
-        Quaternion startRotation = transform.rotation;
-        Quaternion fallRotation = startRotation * Quaternion.Euler(-90f, 0f, 0f);
+        Vector3 startPosition = transform.position;
+        Vector3 groundPosition = startPosition + Vector3.down * 0.55f * transform.localScale.y;
         float elapsed = 0f;
 
-        while (elapsed < 0.35f)
+        while (elapsed < 0.6f)
         {
             elapsed += Time.deltaTime;
-            transform.rotation = Quaternion.Slerp(startRotation, fallRotation, elapsed / 0.35f);
+            transform.position = Vector3.Lerp(
+                startPosition, groundPosition, Mathf.Clamp01(elapsed / 0.6f));
             yield return null;
         }
 
         yield return new WaitForSeconds(1.2f);
         gameObject.SetActive(false);
+    }
+
+    // Reinicia el Animator al reutilizar el zombie del pool.
+    private void ResetAnimator(float speed)
+    {
+        if (animator == null)
+        {
+            return;
+        }
+
+        animator.ResetTrigger("Atacar");
+        animator.ResetTrigger("Golpe");
+        animator.ResetTrigger("Morir");
+        animator.SetBool("Corriendo", speed >= 3f);
+        animator.Play("walk_loop", 0, 0f);
+    }
+
+    // Dispara la animacion de ataque.
+    private void PlayAttackAnimation()
+    {
+        if (animator != null && !isDead)
+        {
+            animator.SetTrigger("Atacar");
+        }
     }
 
     // Destello rojo breve al recibir un disparo.

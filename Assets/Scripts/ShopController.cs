@@ -226,6 +226,7 @@ public class ShopController : MonoBehaviour
     // Aviso de uso y ventana de compra.
     private void OnGUI()
     {
+        UiScale.Apply();
         if (!isOpen)
         {
             if (IsNearVendingMachine())
@@ -237,7 +238,7 @@ public class ShopController : MonoBehaviour
                 hintStyle.normal.textColor = Color.white;
 
                 GUI.Label(
-                    new Rect(0f, Screen.height * 0.62f, Screen.width, 30f),
+                    new Rect(0f, UiScale.Height * 0.62f, UiScale.Width, 30f),
                     "[E] Maquina expendedora - Comprar",
                     hintStyle);
             }
@@ -248,8 +249,8 @@ public class ShopController : MonoBehaviour
         float width = 460f;
         float height = 520f;
         Rect window = new Rect(
-            (Screen.width - width) * 0.5f,
-            (Screen.height - height) * 0.5f,
+            (UiScale.Width - width) * 0.5f,
+            (UiScale.Height - height) * 0.5f,
             width,
             height);
 

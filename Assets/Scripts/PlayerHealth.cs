@@ -100,10 +100,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     // Dibuja vida y armadura temporales hasta el HUD definitivo.
     private void OnGUI()
     {
+        UiScale.Apply();
         GUI.color = IsDead ? Color.red : Color.white;
         string healthText = IsDead
             ? "MUERTO"
             : "Vida " + Mathf.CeilToInt(currentHealth) + "   Armadura " + Mathf.CeilToInt(currentArmor);
-        GUI.Label(new Rect(20f, Screen.height - 50f, 300f, 30f), healthText);
+        GUIStyle style = new GUIStyle(GUI.skin.label);
+        style.fontSize = 18;
+        style.fontStyle = FontStyle.Bold;
+        GUI.Label(new Rect(20f, UiScale.Height - 50f, 360f, 30f), healthText, style);
     }
 }
