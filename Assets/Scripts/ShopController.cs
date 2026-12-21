@@ -27,6 +27,10 @@ public class ShopController : MonoBehaviour
     private InventoryController inventory; // Barra de 5 espacios.
     private bool isOpen; // True si la ventana esta abierta.
     private string message = ""; // Aviso de la ultima compra.
+    private bool wasRestTime;
+    private GUIStyle arrowStyle; // Estilos cacheados: OnGUI corre cada frame.
+    private GUIStyle shopTextStyle;
+    private GUIStyle hintStyle; // Para mover la tienda al empezar el descanso.
 
     // True si la tienda esta abierta, para otros sistemas.
     public bool IsOpen
@@ -45,6 +49,14 @@ public class ShopController : MonoBehaviour
     // Abre o cierra la tienda con E o B cerca de la maquina.
     private void Update()
     {
+        // Al terminar una ronda, la tienda aparece lejos del jugador.
+        bool restTime = RoundDirector.Instance != null && RoundDirector.Instance.IsRestTime;
+        if (restTime && !wasRestTime && MapBootstrap.Instance != null)
+        {
+            MapBootstrap.Instance.MoveShopFarFrom(transform.position);
+        }
+        wasRestTime = restTime;
+
         if (isOpen)
         {
             if (Input.GetKeyDown(KeyCode.E) ||
@@ -262,15 +274,57 @@ public class ShopController : MonoBehaviour
         message = "Barricadas reparadas.";
     }
 
+    // Flecha que guia a la tienda durante el descanso entre rondas.
+    private void DrawShopArrow()
+    {
+        if (RoundDirector.Instance == null || !RoundDirector.Instance.IsRestTime ||
+            MapBootstrap.Instance == null || Camera.main == null)
+        {
+            return;
+        }
+
+        Vector3 toShop = MapBootstrap.Instance.VendingMachinePosition - transform.position;
+        toShop.y = 0f;
+        float distance = toShop.magnitude;
+        if (distance < 4f) return;
+
+        Vector3 forward = Camera.main.transform.forward;
+        forward.y = 0f;
+        float angle = Vector3.SignedAngle(forward, toShop, Vector3.up);
+
+        if (arrowStyle == null) arrowStyle = new GUIStyle(GUI.skin.label);
+        arrowStyle.fontSize = 44;
+        arrowStyle.fontStyle = FontStyle.Bold;
+        arrowStyle.alignment = TextAnchor.MiddleCenter;
+        arrowStyle.normal.textColor = new Color(0.35f, 1f, 0.5f);
+
+        Vector2 pivot = new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.16f);
+        Matrix4x4 oldMatrix = GUI.matrix;
+        GUIUtility.RotateAroundPivot(angle, pivot);
+        GUI.Label(new Rect(pivot.x - 40f, pivot.y - 30f, 80f, 60f), "^", arrowStyle);
+        GUI.matrix = oldMatrix;
+
+        if (shopTextStyle == null) shopTextStyle = new GUIStyle(GUI.skin.label);
+        GUIStyle textStyle = shopTextStyle;
+        textStyle.fontSize = 19;
+        textStyle.fontStyle = FontStyle.Bold;
+        textStyle.alignment = TextAnchor.MiddleCenter;
+        textStyle.normal.textColor = Color.white;
+        GUI.Label(new Rect(0f, UiScale.Height * 0.16f + 28f, UiScale.Width, 28f),
+            "TIENDA  " + Mathf.RoundToInt(distance) + " m", textStyle);
+    }
+
     // Aviso de uso y ventana de compra.
     private void OnGUI()
     {
         UiScale.Apply();
         if (!isOpen)
         {
+            DrawShopArrow();
+
             if (IsNearVendingMachine())
             {
-                GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
+                if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label);
                 hintStyle.fontSize = 20;
                 hintStyle.fontStyle = FontStyle.Bold;
                 hintStyle.alignment = TextAnchor.MiddleCenter;

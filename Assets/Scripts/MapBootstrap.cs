@@ -16,6 +16,11 @@ public class MapBootstrap : MonoBehaviour
     private readonly List<Barricade> barricades = new List<Barricade>(); // Barricadas del mapa.
     private BuyZone buyZone; // Zona de compra.
     private Vector3 vendingMachinePosition; // Posicion de la maquina expendedora.
+    private Transform vendingMachine; // Maquina, para moverla lejos cada ronda.
+    private Transform buyZoneTransform; // Zona de compra, se mueve con la maquina.
+    // Materiales y texturas compartidos: cientos de cajas, pocos materiales.
+    private readonly Dictionary<string, Material> materialCache = new Dictionary<string, Material>();
+    private readonly Dictionary<string, Texture2D> textureCache = new Dictionary<string, Texture2D>();
     private Transform mapRoot; // Padre de todo lo creado por el mapa.
 
     // Lista de puntos donde pueden aparecer zombies.
@@ -84,8 +89,11 @@ public class MapBootstrap : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.04f, 0.05f, 0.08f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 12f;
-        RenderSettings.fogEndDistance = 45f;
+        RenderSettings.fogStartDistance = 18f;
+        RenderSettings.fogEndDistance = 72f;
+        // Sombras solo cerca y pocas luces por pixel: lo que mas pesa.
+        QualitySettings.shadowDistance = 38f;
+        QualitySettings.pixelLightCount = 2;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.16f, 0.19f, 0.26f);
 
@@ -168,7 +176,7 @@ public class MapBootstrap : MonoBehaviour
         CreateBox(
             "Suelo",
             new Vector3(0f, -0.5f, 0f),
-            new Vector3(70f, 1f, 70f),
+            new Vector3(96f, 1f, 96f),
             new Color(0.16f, 0.17f, 0.18f),
             mapRoot);
     }
@@ -179,18 +187,18 @@ public class MapBootstrap : MonoBehaviour
         Color wallColor = new Color(0.38f, 0.4f, 0.43f);
 
         // Norte y sur: hueco central de 4 metros para barricada.
-        CreateBox("ParedNorteIzquierda", new Vector3(-14.5f, 2.5f, 26f), new Vector3(25f, 5f, 1f), wallColor, mapRoot);
-        CreateBox("ParedNorteDerecha", new Vector3(14.5f, 2.5f, 26f), new Vector3(25f, 5f, 1f), wallColor, mapRoot);
-        CreateBox("ParedSurIzquierda", new Vector3(-14.5f, 2.5f, -26f), new Vector3(25f, 5f, 1f), wallColor, mapRoot);
-        CreateBox("ParedSurDerecha", new Vector3(14.5f, 2.5f, -26f), new Vector3(25f, 5f, 1f), wallColor, mapRoot);
+        CreateBox("ParedNorteIzquierda", new Vector3(-20f, 2.5f, 38f), new Vector3(36f, 5f, 1f), wallColor, mapRoot);
+        CreateBox("ParedNorteDerecha", new Vector3(20f, 2.5f, 38f), new Vector3(36f, 5f, 1f), wallColor, mapRoot);
+        CreateBox("ParedSurIzquierda", new Vector3(-20f, 2.5f, -38f), new Vector3(36f, 5f, 1f), wallColor, mapRoot);
+        CreateBox("ParedSurDerecha", new Vector3(20f, 2.5f, -38f), new Vector3(36f, 5f, 1f), wallColor, mapRoot);
 
         // Este: hueco central de 4 metros.
-        CreateBox("ParedEsteSur", new Vector3(26f, 2.5f, -14.5f), new Vector3(1f, 5f, 25f), wallColor, mapRoot);
-        CreateBox("ParedEsteNorte", new Vector3(26f, 2.5f, 14.5f), new Vector3(1f, 5f, 25f), wallColor, mapRoot);
+        CreateBox("ParedEsteSur", new Vector3(38f, 2.5f, -20f), new Vector3(1f, 5f, 36f), wallColor, mapRoot);
+        CreateBox("ParedEsteNorte", new Vector3(38f, 2.5f, 20f), new Vector3(1f, 5f, 36f), wallColor, mapRoot);
 
-        // Oeste: hueco entre z 8 y z 12 para variar rutas.
-        CreateBox("ParedOesteSur", new Vector3(-26f, 2.5f, -8f), new Vector3(1f, 5f, 36f), wallColor, mapRoot);
-        CreateBox("ParedOesteNorte", new Vector3(-26f, 2.5f, 20f), new Vector3(1f, 5f, 12f), wallColor, mapRoot);
+        // Oeste: hueco entre z 14 y z 18 para variar rutas.
+        CreateBox("ParedOesteSur", new Vector3(-38f, 2.5f, -12f), new Vector3(1f, 5f, 52f), wallColor, mapRoot);
+        CreateBox("ParedOesteNorte", new Vector3(-38f, 2.5f, 28f), new Vector3(1f, 5f, 20f), wallColor, mapRoot);
     }
 
     // Pueblo pequeno estilo Occupation: casas repetidas y plaza central.
@@ -199,13 +207,25 @@ public class MapBootstrap : MonoBehaviour
         Color crateColor = new Color(0.45f, 0.3f, 0.16f);
         Color concreteColor = new Color(0.5f, 0.52f, 0.54f);
 
-        // Seis casas iguales alrededor de la plaza, puertas al centro.
-        CreateHouse(new Vector3(-17f, 0f, 17f), 90f, new Color(0.78f, 0.68f, 0.52f));
-        CreateHouse(new Vector3(17f, 0f, 17f), -90f, new Color(0.72f, 0.6f, 0.46f));
-        CreateHouse(new Vector3(-17f, 0f, 2f), 90f, new Color(0.75f, 0.64f, 0.5f));
-        CreateHouse(new Vector3(17f, 0f, 2f), -90f, new Color(0.8f, 0.7f, 0.55f));
-        CreateHouse(new Vector3(-17f, 0f, -14f), 90f, new Color(0.7f, 0.58f, 0.44f));
-        CreateHouse(new Vector3(17f, 0f, -14f), -90f, new Color(0.76f, 0.66f, 0.5f));
+        // Diez casas en dos filas: entre ellas quedan callejones de 6 m.
+        float[] filasZ = { 28f, 14f, 0f, -14f, -28f };
+        Color[] tonos =
+        {
+            new Color(0.78f, 0.68f, 0.52f), new Color(0.72f, 0.6f, 0.46f),
+            new Color(0.75f, 0.64f, 0.5f), new Color(0.8f, 0.7f, 0.55f),
+            new Color(0.7f, 0.58f, 0.44f)
+        };
+        for (int i = 0; i < filasZ.Length; i++)
+        {
+            CreateHouse(new Vector3(-17f, 0f, filasZ[i]), 90f, tonos[i]);
+            CreateHouse(new Vector3(17f, 0f, filasZ[i]), -90f, tonos[(i + 2) % tonos.Length]);
+        }
+
+        // Edificios grandes en las esquinas, con callejones a las casas.
+        CreateBuilding(new Vector3(-30f, 0f, 30f), 14f, new Color(0.62f, 0.55f, 0.47f));
+        CreateBuilding(new Vector3(30f, 0f, 30f), 18f, new Color(0.55f, 0.52f, 0.5f));
+        CreateBuilding(new Vector3(-30f, 0f, -30f), 12f, new Color(0.66f, 0.58f, 0.48f));
+        CreateBuilding(new Vector3(30f, 0f, -30f), 16f, new Color(0.58f, 0.54f, 0.52f));
 
         CreateBox("Caja1", new Vector3(-6f, 0.6f, -4f), new Vector3(1.2f, 1.2f, 1.2f), crateColor, mapRoot);
         CreateBox("Caja2", new Vector3(-6f, 1.8f, -4f), new Vector3(1.2f, 1.2f, 1.2f), crateColor, mapRoot);
@@ -231,7 +251,10 @@ public class MapBootstrap : MonoBehaviour
         CreateBox("Caja6", new Vector3(-10f, 0.6f, -19f), new Vector3(1.2f, 1.2f, 1.2f), crateColor, mapRoot);
 
         // Farolas naranjas de calle y luz verde de la maquina.
-        CreateLamp(new Vector3(5f, 3.2f, -21f), new Color(0.3f, 1f, 0.45f), 1.4f, 13f);
+        CreateLamp(new Vector3(-8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
+        CreateLamp(new Vector3(8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
+        CreateLamp(new Vector3(-8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
+        CreateLamp(new Vector3(8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
         CreateLamp(new Vector3(-8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
         CreateLamp(new Vector3(8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
         CreateLamp(new Vector3(-8f, 4f, -10f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
@@ -240,6 +263,11 @@ public class MapBootstrap : MonoBehaviour
         // Carros encendidos y helicoptero caido al centro, estilo propio.
         CreateBurningCar(new Vector3(-5f, 0f, 7f), 25f, new Color(0.6f, 0.35f, 0.2f));
         CreateBurningCar(new Vector3(6f, 0f, -7f), -40f, new Color(0.25f, 0.3f, 0.45f));
+        CreateBurningCar(new Vector3(-4f, 0f, 24f), 80f, new Color(0.45f, 0.45f, 0.48f));
+        CreateBurningCar(new Vector3(5f, 0f, -24f), -15f, new Color(0.5f, 0.28f, 0.22f));
+        CreateBarrel(new Vector3(-9f, 0f, -24f));
+        CreateBarrel(new Vector3(10f, 0f, 24f));
+        CreateBarrel(new Vector3(0f, 0f, 34f));
         CreateHelicopter(new Vector3(0f, 0f, 2f), 35f);
         CreateRain();
     }
@@ -342,7 +370,7 @@ public class MapBootstrap : MonoBehaviour
         emission.rateOverTime = 1300f;
         ParticleSystem.ShapeModule shape = particles.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(56f, 1f, 56f);
+        shape.scale = new Vector3(82f, 1f, 82f);
         ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
         renderer.material = new Material(Shader.Find("Particles/Standard Unlit"));
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
@@ -386,15 +414,114 @@ public class MapBootstrap : MonoBehaviour
             new Vector3(1.2f, 1.1f, 0.12f), new Color(0.1f, 0.16f, 0.22f), root);
         CreateBox("VentanaCasa5", new Vector3(2.4f, 4.8f, 3.05f),
             new Vector3(1.2f, 1.1f, 0.12f), new Color(0.85f, 0.65f, 0.3f), root);
+        // Detalles apocalipticos: zocalo, franja entre pisos y cornisa.
+        CreateBox("ZocaloCasa", new Vector3(0f, 0.35f, 0f),
+            new Vector3(8.15f, 0.7f, 6.15f), new Color(0.3f, 0.28f, 0.26f), root);
+        CreateBox("FranjaCasa", new Vector3(0f, 3.05f, 0f),
+            new Vector3(8.12f, 0.22f, 6.12f), new Color(0.45f, 0.4f, 0.34f), root);
+        CreateBox("CornisaCasa", new Vector3(0f, 5.85f, 0f),
+            new Vector3(8.3f, 0.28f, 6.3f), new Color(0.5f, 0.44f, 0.36f), root);
+
+        // Porche: losa, dos postes y escalon frente a la puerta.
+        CreateBox("PorcheCasa", new Vector3(0f, 2.55f, 3.7f),
+            new Vector3(2.6f, 0.16f, 1.5f), new Color(0.4f, 0.34f, 0.28f), root);
+        CreateBox("PostePorche1", new Vector3(-1.15f, 1.25f, 4.3f),
+            new Vector3(0.16f, 2.5f, 0.16f), new Color(0.32f, 0.26f, 0.2f), root);
+        CreateBox("PostePorche2", new Vector3(1.15f, 1.25f, 4.3f),
+            new Vector3(0.16f, 2.5f, 0.16f), new Color(0.32f, 0.26f, 0.2f), root);
+        CreateBox("EscalonCasa", new Vector3(0f, 0.12f, 3.55f),
+            new Vector3(1.7f, 0.24f, 1.1f), new Color(0.42f, 0.4f, 0.38f), root);
+
+        // Ventanas laterales tapadas, como las del frente.
+        CreateBox("VentanaLateral1", new Vector3(-4.05f, 2.4f, 0f),
+            new Vector3(0.12f, 1.1f, 1.2f), new Color(0.1f, 0.16f, 0.22f), root);
+        CreateBox("VentanaLateral2", new Vector3(4.05f, 4.8f, 0f),
+            new Vector3(0.12f, 1.1f, 1.2f), new Color(0.1f, 0.16f, 0.22f), root);
+        CreateBox("VentanaTrasera", new Vector3(-1.8f, 4.8f, -3.05f),
+            new Vector3(1.2f, 1.1f, 0.12f), new Color(0.1f, 0.16f, 0.22f), root);
+
+        // Clima viejo, tubo de bajada, chimenea y tanque en el techo.
+        CreateBox("ClimaCasa", new Vector3(3.1f, 3.6f, 3.25f),
+            new Vector3(0.95f, 0.65f, 0.45f), new Color(0.62f, 0.62f, 0.6f), root);
+        CreateBox("TuboCasa", new Vector3(-3.85f, 3f, 3.12f),
+            new Vector3(0.16f, 6f, 0.16f), new Color(0.38f, 0.36f, 0.34f), root);
+        CreateBox("ChimeneaCasa", new Vector3(-2.8f, 6.9f, -1.6f),
+            new Vector3(0.8f, 1.3f, 0.8f), new Color(0.5f, 0.32f, 0.26f), root);
+        CreateBox("TanqueCasa", new Vector3(2.7f, 6.85f, -1.5f),
+            new Vector3(1.3f, 1.1f, 1.3f), new Color(0.16f, 0.16f, 0.18f), root);
+
+        // Escombros frente a la casa.
+        CreateBox("EscombroCasa1", new Vector3(-2.9f, 0.22f, 3.9f),
+            new Vector3(1.1f, 0.45f, 0.8f), new Color(0.44f, 0.42f, 0.4f), root);
+        CreateBox("EscombroCasa2", new Vector3(3.2f, 0.16f, 4.1f),
+            new Vector3(0.8f, 0.32f, 0.65f), new Color(0.4f, 0.38f, 0.36f), root);
+    }
+
+    // Edificio grande de esquina: cuerpo alto y ventanas en rejilla.
+    private void CreateBuilding(Vector3 position, float height, Color wallColor)
+    {
+        GameObject building = new GameObject("Edificio");
+        building.transform.SetParent(mapRoot);
+        building.transform.position = position;
+        Transform root = building.transform;
+
+        CreateBox("ParedEdificio", new Vector3(0f, height * 0.5f, 0f),
+            new Vector3(12f, height, 12f), wallColor, root);
+        CreateBox("TechoEdificio", new Vector3(0f, height + 0.2f, 0f),
+            new Vector3(12.6f, 0.4f, 12.6f), new Color(0.36f, 0.34f, 0.32f), root);
+        CreateBox("PuertaEdificio", new Vector3(0f, 1.4f, position.z > 0f ? -6.05f : 6.05f),
+            new Vector3(1.8f, 2.8f, 0.12f), new Color(0.22f, 0.16f, 0.1f), root);
+
+        // Ventanas al frente que mira a la avenida, algunas encendidas.
+        float frente = position.z > 0f ? -6.05f : 6.05f;
+        int pisos = Mathf.FloorToInt(height / 3f);
+        for (int piso = 0; piso < pisos; piso++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                bool encendida = (piso * 4 + col) % 5 == 0;
+                CreateBox("VentanaEdificio",
+                    new Vector3(-4.5f + col * 3f, 2.2f + piso * 3f, frente),
+                    new Vector3(1.4f, 1.6f, 0.12f),
+                    encendida ? new Color(0.9f, 0.68f, 0.3f) : new Color(0.1f, 0.15f, 0.21f),
+                    root);
+            }
+        }
+    }
+
+    // Mueve la tienda al punto mas lejos del jugador entre cuatro esquinas.
+    public void MoveShopFarFrom(Vector3 playerPosition)
+    {
+        Vector3[] spots =
+        {
+            new Vector3(30f, 0f, 21f), new Vector3(-30f, 0f, 21f),
+            new Vector3(30f, 0f, -21f), new Vector3(-30f, 0f, -21f)
+        };
+
+        Vector3 best = spots[0];
+        float bestDistance = -1f;
+        foreach (Vector3 spot in spots)
+        {
+            float distance = Vector3.Distance(playerPosition, spot);
+            if (distance > bestDistance)
+            {
+                bestDistance = distance;
+                best = spot;
+            }
+        }
+
+        vendingMachinePosition = best;
+        if (vendingMachine != null) vendingMachine.position = best;
+        if (buyZoneTransform != null) buyZoneTransform.position = best;
     }
 
     // Crea las cuatro barricadas en los huecos de las paredes.
     private void CreateBarricades()
     {
-        CreateBarricade("BarricadaNorte", new Vector3(0f, 0f, 26f), 0f);
-        CreateBarricade("BarricadaSur", new Vector3(0f, 0f, -26f), 0f);
-        CreateBarricade("BarricadaEste", new Vector3(26f, 0f, 0f), 90f);
-        CreateBarricade("BarricadaOeste", new Vector3(-26f, 0f, 12f), 90f);
+        CreateBarricade("BarricadaNorte", new Vector3(0f, 0f, 38f), 0f);
+        CreateBarricade("BarricadaSur", new Vector3(0f, 0f, -38f), 0f);
+        CreateBarricade("BarricadaEste", new Vector3(38f, 0f, 0f), 90f);
+        CreateBarricade("BarricadaOeste", new Vector3(-38f, 0f, 16f), 90f);
     }
 
     // Crea una barricada con collider, obstaculo NavMesh y cinco tablas.
@@ -454,7 +581,8 @@ public class MapBootstrap : MonoBehaviour
     {
         GameObject zoneObject = new GameObject("ZonaCompra");
         zoneObject.transform.SetParent(mapRoot);
-        zoneObject.transform.position = new Vector3(0f, 0f, -21f);
+        zoneObject.transform.position = new Vector3(30f, 0f, 21f);
+        buyZoneTransform = zoneObject.transform;
         zoneObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 
         BoxCollider trigger = zoneObject.AddComponent<BoxCollider>();
@@ -483,11 +611,12 @@ public class MapBootstrap : MonoBehaviour
     // Ahi compra el jugador armas, municion y apoyo en cualquier momento.
     private void CreateVendingMachine()
     {
-        vendingMachinePosition = new Vector3(5f, 0f, -23f);
+        vendingMachinePosition = new Vector3(30f, 0f, 21f);
 
         GameObject machine = new GameObject("MaquinaExpendedora");
         machine.transform.SetParent(mapRoot);
         machine.transform.position = vendingMachinePosition;
+        vendingMachine = machine.transform;
         machine.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
 
         // Cuerpo principal rojo con collider para no atravesarla.
@@ -531,14 +660,14 @@ public class MapBootstrap : MonoBehaviour
     {
         Vector3[] positions =
         {
-            new Vector3(0f, 0f, 30f),
-            new Vector3(0f, 0f, -30f),
-            new Vector3(30f, 0f, 0f),
-            new Vector3(-30f, 0f, 12f),
-            new Vector3(-22f, 0f, 30f),
-            new Vector3(22f, 0f, 30f),
-            new Vector3(-22f, 0f, -30f),
-            new Vector3(22f, 0f, -30f)
+            new Vector3(0f, 0f, 42f),
+            new Vector3(0f, 0f, -42f),
+            new Vector3(42f, 0f, 0f),
+            new Vector3(-42f, 0f, 16f),
+            new Vector3(-30f, 0f, 42f),
+            new Vector3(30f, 0f, 42f),
+            new Vector3(-30f, 0f, -42f),
+            new Vector3(30f, 0f, -42f)
         };
 
         GameObject spawnsRoot = new GameObject("PuntosAparicion");
@@ -571,43 +700,76 @@ public class MapBootstrap : MonoBehaviour
         box.transform.localRotation = Quaternion.identity;
         box.transform.localScale = scale;
 
+        // Estatico para batching, salvo carros y maquina que se mueven/queman.
+        if (parent != null && parent.name != "CarroEncendido" &&
+            parent.name != "MaquinaExpendedora" && parent.name != "ZonaCompra")
+        {
+            box.isStatic = true;
+        }
+
         Renderer boxRenderer = box.GetComponent<Renderer>();
         if (boxRenderer != null)
         {
-            Material material = new Material(Shader.Find("Standard"));
-            material.color = color;
-            material.SetFloat("_Glossiness", 0f);
-            material.SetFloat("_Metallic", 0f);
-
-            // Texturas reales CC0 de ambientCG en Resources/Texturas.
-            string textureName = null;
-            if (objectName == "Suelo") textureName = "Texturas/suelo";
-            else if (objectName.StartsWith("Pared") || objectName.StartsWith("Muro") || objectName == "BloqueCentral")
-                textureName = "Texturas/pared";
-            else if (objectName.StartsWith("Techo"))
-                textureName = "Texturas/techo";
-            else if (objectName.StartsWith("Puerta"))
-                textureName = "Texturas/puerta";
-            else if (objectName.StartsWith("Ventana"))
-                textureName = "Texturas/ventana";
-
-            if (textureName != null)
+            boxRenderer.sharedMaterial = GetBoxMaterial(objectName, scale, color);
+            // Detalles chicos no proyectan sombra: menos shadow casters.
+            if (objectName.StartsWith("Ventana") || objectName.StartsWith("Puerta") ||
+                objectName.StartsWith("Franja") || objectName.StartsWith("Zocalo") ||
+                objectName.StartsWith("Cornisa") || objectName.StartsWith("Escombro") ||
+                objectName.StartsWith("Clima") || objectName.StartsWith("Tubo") ||
+                objectName.StartsWith("Poste") || objectName.StartsWith("Escalon") ||
+                objectName == "Suelo")
             {
-                Texture2D texture = Resources.Load<Texture2D>(textureName);
-                if (texture != null)
-                {
-                    material.mainTexture = texture;
-                    material.color = objectName == "ParedCasa" ? color : Color.white;
-                    bool singleTexture = objectName.StartsWith("Puerta") || objectName.StartsWith("Ventana");
-                    float repeatX = singleTexture ? 1f : Mathf.Max(scale.x, scale.z) / 2.5f;
-                    float repeatY = singleTexture ? 1f
-                        : objectName == "Suelo" ? scale.z / 2.5f : scale.y / 2.5f;
-                    material.mainTextureScale = new Vector2(repeatX, repeatY);
-                }
+                boxRenderer.shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            boxRenderer.sharedMaterial = material;
         }
 
         return box;
+    }
+
+    // Material compartido por nombre, color y repeticion de textura.
+    private Material GetBoxMaterial(string objectName, Vector3 scale, Color color)
+    {
+        string textureName = null;
+        if (objectName == "Suelo") textureName = "Texturas/suelo";
+        else if (objectName.StartsWith("Pared") || objectName.StartsWith("Muro") || objectName == "BloqueCentral")
+            textureName = "Texturas/pared";
+        else if (objectName.StartsWith("Techo")) textureName = "Texturas/techo";
+        else if (objectName.StartsWith("Puerta")) textureName = "Texturas/puerta";
+        else if (objectName.StartsWith("Ventana")) textureName = "Texturas/ventana";
+
+        bool singleTexture = objectName.StartsWith("Puerta") || objectName.StartsWith("Ventana");
+        float repeatX = singleTexture ? 1f : Mathf.Max(scale.x, scale.z) / 2.5f;
+        float repeatY = singleTexture ? 1f
+            : objectName == "Suelo" ? scale.z / 2.5f : scale.y / 2.5f;
+
+        string key = objectName + "|" + color + "|" +
+            repeatX.ToString("F2") + "x" + repeatY.ToString("F2");
+        Material material;
+        if (materialCache.TryGetValue(key, out material)) return material;
+
+        material = new Material(Shader.Find("Standard"));
+        material.color = color;
+        material.SetFloat("_Glossiness", 0f);
+        material.SetFloat("_Metallic", 0f);
+
+        if (textureName != null)
+        {
+            Texture2D texture;
+            if (!textureCache.TryGetValue(textureName, out texture))
+            {
+                texture = Resources.Load<Texture2D>(textureName);
+                textureCache[textureName] = texture;
+            }
+            if (texture != null)
+            {
+                material.mainTexture = texture;
+                material.color = objectName == "ParedCasa" ? color : Color.white;
+                material.mainTextureScale = new Vector2(repeatX, repeatY);
+            }
+        }
+
+        materialCache[key] = material;
+        return material;
     }
 }
