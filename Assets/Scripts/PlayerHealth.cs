@@ -133,9 +133,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         string healthText = IsDead
             ? "MUERTO"
             : "Vida " + Mathf.CeilToInt(currentHealth) + "   Armadura " + Mathf.CeilToInt(currentArmor);
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = 18;
-        style.fontStyle = FontStyle.Bold;
-        GUI.Label(new Rect(20f, UiScale.Height - 50f, 360f, 30f), healthText, style);
+        if (healthLabelStyle == null)
+        {
+            healthLabelStyle = new GUIStyle(GUI.skin.label);
+            healthLabelStyle.fontSize = 18;
+            healthLabelStyle.fontStyle = FontStyle.Bold;
+        }
+        GUI.Label(new Rect(20f, UiScale.Height - 50f, 360f, 30f), healthText, healthLabelStyle);
     }
+
+    private GUIStyle healthLabelStyle;
 }

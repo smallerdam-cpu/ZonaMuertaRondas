@@ -17,9 +17,22 @@ public class GameManager : MonoBehaviour
     private float introStartTime; // Inicio de la intro del helicoptero.
     private bool introDone; // True cuando el ojo ya abrio.
     private string pendingBanner;
-    private Texture2D vignetteTexture;
+    private Texture2D vignetteTexture; // Vineta oscura de bordes.
     private Texture2D cardTexture; // Tarjeta oscura estilo menu.
-    private Texture2D accentTexture; // Acento rojo estilo menu. // Vineta oscura de bordes. // Banner de ronda 1 esperando la intro.
+    private Texture2D accentTexture; // Acento rojo estilo menu.
+    private Texture2D buttonTexture; // Fondo de boton reutilizable.
+    private GUIStyle menuButtonStyle;
+    private GUIStyle windowBoxStyle;
+    private GUIStyle stripBoxStyle;
+    private GUIStyle bannerLabelStyle;
+    private GUIStyle pauseHeadingStyle;
+    private GUIStyle pauseCardStyle;
+    private GUIStyle pauseTagStyle;
+    private GUIStyle pauseTitleStyle;
+    private GUIStyle pauseSubStyle;
+    private GUIStyle pauseLabelStyle;
+    private GUIStyle gameOverStatsStyle;
+    private GUIStyle gameOverTitleStyle;
 
     // Busca al jugador y escucha su muerte.
     private void Start()
@@ -173,6 +186,7 @@ public class GameManager : MonoBehaviour
     // Al morir: congela la partida y muestra el resumen.
     private void HandlePlayerDied()
     {
+        PlayerProfile.Flush();
         isGameOver = true;
         if (AudioManager.Instance != null) AudioManager.Instance.GameOver();
         isPaused = false;
@@ -224,16 +238,19 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        GUIStyle bannerStyle = new GUIStyle(GUI.skin.label);
-        bannerStyle.fontSize = 64;
-        bannerStyle.fontStyle = FontStyle.Bold;
-        bannerStyle.alignment = TextAnchor.MiddleCenter;
-        bannerStyle.normal.textColor = bannerColor;
+        if (bannerLabelStyle == null)
+        {
+            bannerLabelStyle = new GUIStyle(GUI.skin.label);
+            bannerLabelStyle.fontSize = 64;
+            bannerLabelStyle.fontStyle = FontStyle.Bold;
+            bannerLabelStyle.alignment = TextAnchor.MiddleCenter;
+        }
+        bannerLabelStyle.normal.textColor = bannerColor;
 
         GUI.Label(
             new Rect(0f, UiScale.Height * 0.30f, UiScale.Width, 84f),
             bannerText,
-            bannerStyle);
+            bannerLabelStyle);
     }
 
     private Texture2D SolidTexture(Color color)
@@ -244,14 +261,62 @@ public class GameManager : MonoBehaviour
         return texture;
     }
 
-    // Fondo atenuado y ventana oscura con franja roja, como el menu.
-    private Rect DrawMenuWindow(float width, float height)
+    private void EnsureStyles()
     {
         if (cardTexture == null)
         {
             cardTexture = SolidTexture(new Color(0.07f, 0.07f, 0.09f, 0.97f));
             accentTexture = SolidTexture(new Color(0.5f, 0.09f, 0.11f));
+            buttonTexture = SolidTexture(new Color(0.13f, 0.13f, 0.16f));
         }
+
+        if (windowBoxStyle != null) return;
+
+        windowBoxStyle = new GUIStyle(GUI.skin.box);
+        windowBoxStyle.normal.background = cardTexture;
+
+        stripBoxStyle = new GUIStyle(GUI.skin.box);
+        stripBoxStyle.normal.background = accentTexture;
+
+        menuButtonStyle = new GUIStyle(GUI.skin.button);
+        menuButtonStyle.fontSize = 19;
+        menuButtonStyle.fontStyle = FontStyle.Bold;
+        menuButtonStyle.normal.background = buttonTexture;
+        menuButtonStyle.hover.background = accentTexture;
+        menuButtonStyle.active.background = accentTexture;
+        menuButtonStyle.normal.textColor = Color.white;
+        menuButtonStyle.hover.textColor = Color.white;
+
+        pauseCardStyle = new GUIStyle(GUI.skin.button);
+        pauseCardStyle.hover.background = accentTexture;
+        pauseCardStyle.active.background = accentTexture;
+
+        pauseHeadingStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold };
+        pauseHeadingStyle.normal.textColor = Color.white;
+
+        pauseTagStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold };
+        pauseTagStyle.normal.textColor = new Color(1f, 0.75f, 0.75f);
+
+        pauseTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
+        pauseTitleStyle.normal.textColor = Color.white;
+
+        pauseSubStyle = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+        pauseSubStyle.normal.textColor = new Color(0.75f, 0.75f, 0.8f);
+
+        pauseLabelStyle = new GUIStyle(GUI.skin.label) { fontSize = 18 };
+        pauseLabelStyle.normal.textColor = Color.white;
+
+        gameOverStatsStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, alignment = TextAnchor.MiddleCenter };
+        gameOverStatsStyle.normal.textColor = Color.white;
+
+        gameOverTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        gameOverTitleStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
+    }
+
+    // Fondo atenuado y ventana oscura con franja roja, como el menu.
+    private Rect DrawMenuWindow(float width, float height)
+    {
+        EnsureStyles();
         Color old = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.65f);
         GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height),
@@ -259,63 +324,30 @@ public class GameManager : MonoBehaviour
         GUI.color = old;
 
         Rect window = CenteredWindow(width, height);
-        GUIStyle windowStyle = new GUIStyle(GUI.skin.box);
-        windowStyle.normal.background = cardTexture;
-        GUI.Box(window, "", windowStyle);
-        GUIStyle stripStyle = new GUIStyle(GUI.skin.box);
-        stripStyle.normal.background = accentTexture;
-        GUI.Box(new Rect(window.x, window.y, width, 6f), "", stripStyle);
-
-        GUIStyle buttonStyle = new GUIStyle(GUI.skin.button);
-        buttonStyle.fontSize = 19;
-        buttonStyle.fontStyle = FontStyle.Bold;
-        buttonStyle.normal.background = SolidTexture(new Color(0.13f, 0.13f, 0.16f));
-        buttonStyle.hover.background = accentTexture;
-        buttonStyle.active.background = accentTexture;
-        buttonStyle.normal.textColor = Color.white;
-        buttonStyle.hover.textColor = Color.white;
-        GUI.skin.button = buttonStyle;
+        GUI.Box(window, "", windowBoxStyle);
+        GUI.Box(new Rect(window.x, window.y, width, 6f), "", stripBoxStyle);
         return window;
     }
 
     // Tarjeta clicable estilo menu principal.
     private bool DrawPauseCard(Rect rect, string tag, string title, string subtitle, bool accent)
     {
-        if (cardTexture == null)
-        {
-            cardTexture = SolidTexture(new Color(0.09f, 0.09f, 0.11f));
-            accentTexture = SolidTexture(new Color(0.45f, 0.08f, 0.1f));
-        }
-        GUIStyle cardStyle = new GUIStyle(GUI.skin.button);
-        cardStyle.normal.background = accent ? accentTexture : cardTexture;
-        cardStyle.hover.background = accentTexture;
-        cardStyle.active.background = accentTexture;
-        bool clicked = GUI.Button(rect, "", cardStyle);
+        EnsureStyles();
+        pauseCardStyle.normal.background = accent ? accentTexture : cardTexture;
+        bool clicked = GUI.Button(rect, "", pauseCardStyle);
 
-        GUIStyle tagStyle = new GUIStyle(GUI.skin.label);
-        tagStyle.fontSize = 14;
-        tagStyle.fontStyle = FontStyle.Bold;
-        tagStyle.normal.textColor = new Color(1f, 0.75f, 0.75f);
-        GUI.Label(new Rect(rect.x + 18f, rect.y + 12f, rect.width - 36f, 22f), tag, tagStyle);
-
-        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 28;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.normal.textColor = Color.white;
+        GUI.Label(new Rect(rect.x + 18f, rect.y + 12f, rect.width - 36f, 22f), tag, pauseTagStyle);
         GUI.Label(new Rect(rect.x + 18f, rect.y + rect.height - 72f, rect.width - 36f, 36f),
-            title, titleStyle);
-
-        GUIStyle subStyle = new GUIStyle(GUI.skin.label);
-        subStyle.fontSize = 15;
-        subStyle.normal.textColor = new Color(0.75f, 0.75f, 0.8f);
+            title, pauseTitleStyle);
         GUI.Label(new Rect(rect.x + 18f, rect.y + rect.height - 36f, rect.width - 36f, 24f),
-            subtitle, subStyle);
+            subtitle, pauseSubStyle);
         return clicked;
     }
 
     // Pausa igual que el menu principal: tarjetas oscuras con acento rojo.
     private void DrawPause()
     {
+        EnsureStyles();
         Color old = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.72f);
         GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height),
@@ -329,11 +361,7 @@ public class GameManager : MonoBehaviour
         float topY = UiScale.Height * 0.12f;
         float bigHeight = UiScale.Height * 0.42f;
 
-        GUIStyle heading = new GUIStyle(GUI.skin.label);
-        heading.fontSize = 34;
-        heading.fontStyle = FontStyle.Bold;
-        heading.normal.textColor = Color.white;
-        GUI.Label(new Rect(margin, topY - 54f, width, 42f), "PAUSA", heading);
+        GUI.Label(new Rect(margin, topY - 54f, width, 42f), "PAUSA", pauseHeadingStyle);
 
         if (DrawPauseCard(new Rect(margin, topY, cardWidth, bigHeight),
             "SEGUIR JUGANDO", "Continuar", "Volver a la horda", true))
@@ -346,15 +374,12 @@ public class GameManager : MonoBehaviour
         Rect settingsRect = new Rect(margin + cardWidth + gap, topY, cardWidth, bigHeight);
         DrawPauseCard(settingsRect, "", "Configuracion", "Volumen y sensibilidad", false);
 
-        GUIStyle labelStyle = new GUIStyle(GUI.skin.label);
-        labelStyle.fontSize = 18;
-        labelStyle.normal.textColor = Color.white;
         float sliderX = settingsRect.x + 24f;
         float sliderWidth = settingsRect.width - 48f;
         float sliderY = settingsRect.y + 46f;
 
         GUI.Label(new Rect(sliderX, sliderY, sliderWidth, 26f),
-            "Volumen: " + Mathf.RoundToInt(GameSettings.Volume * 100f) + "%", labelStyle);
+            "Volumen: " + Mathf.RoundToInt(GameSettings.Volume * 100f) + "%", pauseLabelStyle);
         sliderY += 32f;
         float newVolume = GUI.HorizontalSlider(
             new Rect(sliderX, sliderY, sliderWidth, 22f), GameSettings.Volume, 0f, 1f);
@@ -363,7 +388,7 @@ public class GameManager : MonoBehaviour
         sliderY += 46f;
 
         GUI.Label(new Rect(sliderX, sliderY, sliderWidth, 26f),
-            "Sensibilidad: " + GameSettings.Sensitivity.ToString("0.0"), labelStyle);
+            "Sensibilidad: " + GameSettings.Sensitivity.ToString("0.0"), pauseLabelStyle);
         sliderY += 32f;
         float newSensitivity = GUI.HorizontalSlider(
             new Rect(sliderX, sliderY, sliderWidth, 22f), GameSettings.Sensitivity, 0.5f, 5f);
@@ -410,30 +435,25 @@ public class GameManager : MonoBehaviour
             ? EconomyManager.Instance.Points
             : 0;
 
-        GUIStyle statsStyle = new GUIStyle(GUI.skin.label);
-        statsStyle.fontSize = 24;
-        statsStyle.alignment = TextAnchor.MiddleCenter;
-        statsStyle.normal.textColor = Color.white;
-
         string stats =
             "Llegaste a la ronda " + round + "\n" +
             "Bajas: " + kills + "\n" +
             "Puntos: " + points;
 
-        GUI.Label(new Rect(window.x, window.y + 96f, width, 120f), stats, statsStyle);
+        GUI.Label(new Rect(window.x, window.y + 96f, width, 120f), stats, gameOverStatsStyle);
 
         float x = window.x + 50f;
         float buttonWidth = width - 100f;
         float y = window.y + 238f;
 
-        if (GUI.Button(new Rect(x, y, buttonWidth, 50f), "JUGAR OTRA VEZ"))
+        if (GUI.Button(new Rect(x, y, buttonWidth, 50f), "JUGAR OTRA VEZ", menuButtonStyle))
         {
             RestartGame();
             return;
         }
         y += 66f;
 
-        if (GUI.Button(new Rect(x, y, buttonWidth, 50f), "MENU PRINCIPAL"))
+        if (GUI.Button(new Rect(x, y, buttonWidth, 50f), "MENU PRINCIPAL", menuButtonStyle))
         {
             GoToMenu();
         }
@@ -452,13 +472,8 @@ public class GameManager : MonoBehaviour
     // Titulo centrado de la ventana.
     private void DrawTitle(Rect window, string title)
     {
-        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 34;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.alignment = TextAnchor.MiddleCenter;
-        titleStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
-
-        GUI.Label(new Rect(window.x, window.y + 18f, window.width, 46f), title, titleStyle);
+        EnsureStyles();
+        GUI.Label(new Rect(window.x, window.y + 18f, window.width, 46f), title, gameOverTitleStyle);
     }
     // Intro: mirada desvaneciendose tras el choque y luego RONDA 1.
     private void DrawIntro()

@@ -34,9 +34,6 @@ public class ZombieController : MonoBehaviour, IDamageable
     private Color[] originalColors; // Colores normales del cuerpo.
     private float currentHealth; // Vida actual.
     private float maxHealth; // Vida maxima de esta activacion.
-    private GameObject healthBarRoot; // Barra de vida sobre la cabeza.
-    private Transform healthBarFill; // Relleno que se acorta con el dano.
-    private Renderer healthBarFillRenderer; // Color del relleno segun vida.
     private float nextAttackTime; // Momento del siguiente golpe.
     private float nextPathUpdateTime; // Momento de recalcular ruta.
     private bool isDead; // True despues de morir.
@@ -49,9 +46,13 @@ public class ZombieController : MonoBehaviour, IDamageable
     private Animator animator; // Animaciones del modelo real.
     private float nextHitAnimTime; // Limita la animacion de golpe recibido.
     private Color[] baseColors; // Colores originales del modelo.
+    private Coroutine hitFlashCoroutine; // Referencia al destello rojo actual.
 
     // Se avisa al morir indicando si el golpe final fue headshot.
     public event Action<ZombieController, ZombieType, bool> OnDied;
+
+    // Se avisa cuando termina la animacion de muerte y el zombie puede reusarse.
+    public event Action<ZombieController> OnReturnedToPool;
 
     // True si el zombie esta vivo y activo.
     public bool IsAlive
@@ -72,7 +73,8 @@ public class ZombieController : MonoBehaviour, IDamageable
         agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
         animator = GetComponentInChildren<Animator>();
-        bodyRenderers = GetComponentsInChildren<Renderer>();
+        // Incluir modelos inactivos del pool para que todos tengan tinte y flash de dano.
+        bodyRenderers = GetComponentsInChildren<Renderer>(true);
         originalColors = new Color[bodyRenderers.Length];
         baseColors = new Color[bodyRenderers.Length];
 
@@ -84,115 +86,6 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         CreateSpitProjectile();
         // Sin barra de vida: el dano se ve con numeros flotantes.
-    }
-
-    // Crea la barra de vida flotante sobre la cabeza.
-    // Fondo oscuro y relleno de color, sin colliders y sin raycast.
-    private void CreateHealthBar()
-    {
-        healthBarRoot = new GameObject("BarraVida");
-        healthBarRoot.transform.SetParent(transform);
-        healthBarRoot.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-        healthBarRoot.transform.localRotation = Quaternion.identity;
-        healthBarRoot.transform.localScale = Vector3.one;
-
-        CreateHealthBarQuad(
-            "Fondo",
-            new Vector3(0f, 0f, 0f),
-            new Vector3(1.04f, 0.16f, 1f),
-            new Color(0.08f, 0.08f, 0.08f));
-
-        GameObject fill = CreateHealthBarQuad(
-            "Relleno",
-            new Vector3(0f, 0f, -0.01f),
-            new Vector3(1f, 0.11f, 1f),
-            new Color(0.25f, 0.9f, 0.3f));
-
-        healthBarFill = fill.transform;
-        healthBarFillRenderer = fill.GetComponent<Renderer>();
-        healthBarRoot.SetActive(false);
-    }
-
-    // Crea un quad de la barra de vida con color plano.
-    private GameObject CreateHealthBarQuad(
-        string objectName, Vector3 localPosition, Vector3 localScale, Color color)
-    {
-        GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        quad.name = objectName;
-        quad.transform.SetParent(healthBarRoot.transform);
-        quad.transform.localPosition = localPosition;
-        quad.transform.localRotation = Quaternion.identity;
-        quad.transform.localScale = localScale;
-        quad.layer = LayerMask.NameToLayer("Ignore Raycast");
-
-        Collider quadCollider = quad.GetComponent<Collider>();
-        if (quadCollider != null)
-        {
-            Destroy(quadCollider);
-        }
-
-        Renderer quadRenderer = quad.GetComponent<Renderer>();
-        if (quadRenderer != null)
-        {
-            Shader shader = Shader.Find("Unlit/Color");
-            Material material = new Material(shader != null ? shader : Shader.Find("Standard"));
-            material.color = color;
-            quadRenderer.sharedMaterial = material;
-            quadRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            quadRenderer.receiveShadows = false;
-        }
-
-        return quad;
-    }
-
-    // Actualiza largo y color de la barra segun la vida restante.
-    // Se muestra al recibir dano; el Jefe la trae siempre visible.
-    private void UpdateHealthBar()
-    {
-        return; // Barra de vida retirada.
-        #pragma warning disable CS0162
-        if (healthBarRoot == null)
-        {
-            return;
-        }
-
-        float fraction = maxHealth > 0f
-            ? Mathf.Clamp01(currentHealth / maxHealth)
-            : 0f;
-
-        bool show = !isDead && (fraction < 1f || zombieType == ZombieType.Jefe);
-        healthBarRoot.SetActive(show);
-
-        if (!show)
-        {
-            return;
-        }
-
-        healthBarFill.localScale = new Vector3(fraction, 0.11f, 1f);
-        healthBarFill.localPosition = new Vector3(-(1f - fraction) * 0.5f, 0f, -0.01f);
-
-        if (healthBarFillRenderer != null)
-        {
-            healthBarFillRenderer.material.color = Color.Lerp(
-                new Color(0.9f, 0.15f, 0.1f),
-                new Color(0.25f, 0.9f, 0.3f),
-                fraction);
-        }
-    }
-
-    // La barra siempre mira a la camara del jugador.
-    private void LateUpdate()
-    {
-        if (healthBarRoot == null || !healthBarRoot.activeInHierarchy)
-        {
-            return;
-        }
-
-        Camera mainCamera = Camera.main;
-        if (mainCamera != null)
-        {
-            healthBarRoot.transform.rotation = mainCamera.transform.rotation;
-        }
     }
 
     // Crea el proyectil reutilizable del Escupidor.
@@ -236,7 +129,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         isCharging = false;
         ConfigureType(ref currentHealth, ref speed);
         maxHealth = currentHealth;
-        UpdateHealthBar();
+        hitFlashCoroutine = null;
         playerTransform = player;
         playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         nextAttackTime = 0f;
@@ -336,7 +229,11 @@ public class ZombieController : MonoBehaviour, IDamageable
             // Tinte como multiplicador: el especial se distingue sin
             // borrar los colores de ropa y piel del modelo.
             originalColors[i] = baseColors[i] * tint;
-            bodyRenderers[i].material.color = originalColors[i];
+            if (bodyRenderers[i] != null && bodyRenderers[i].enabled &&
+                bodyRenderers[i].gameObject.activeInHierarchy)
+            {
+                bodyRenderers[i].material.color = originalColors[i];
+            }
         }
     }
 
@@ -485,13 +382,26 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         float elapsed = 0f;
         bool hitPlayer = false;
+        int wallMask = ~(1 << LayerMask.NameToLayer("Ignore Raycast"));
 
         while (elapsed < 0.85f)
         {
             elapsed += Time.deltaTime;
-            transform.position += direction * 10f * Time.deltaTime;
+            float step = 10f * Time.deltaTime;
+            Vector3 probeOrigin = transform.position + Vector3.up * 1.1f;
+
+            // Detener la embestida si hay pared o casa delante.
+            if (Physics.Raycast(probeOrigin, direction, out RaycastHit obstacleHit, step + 1.1f, wallMask, QueryTriggerInteraction.Ignore) &&
+                !obstacleHit.collider.CompareTag("Player") &&
+                obstacleHit.collider.GetComponentInParent<ZombieController>() == null)
+            {
+                break;
+            }
+
+            transform.position += direction * step;
 
             if (!hitPlayer &&
+                playerTransform != null &&
                 Vector3.Distance(transform.position, playerTransform.position) <= 2f &&
                 playerHealth != null)
             {
@@ -620,8 +530,8 @@ public class ZombieController : MonoBehaviour, IDamageable
             EffectsManager.Instance.Blood(hitPoint, isHeadshot ? 26 : 14);
         }
         if (AudioManager.Instance != null) AudioManager.Instance.ZombieHurt();
-        UpdateHealthBar();
-        StartCoroutine(HitFlashRoutine());
+        if (hitFlashCoroutine != null) StopCoroutine(hitFlashCoroutine);
+        hitFlashCoroutine = StartCoroutine(HitFlashRoutine());
 
         if (currentHealth > 0f && Time.time >= nextHitAnimTime && animator != null)
         {
@@ -716,7 +626,12 @@ public class ZombieController : MonoBehaviour, IDamageable
     private void Die(bool wasHeadshot)
     {
         isDead = true;
-        UpdateHealthBar();
+        if (hitFlashCoroutine != null)
+        {
+            StopCoroutine(hitFlashCoroutine);
+            hitFlashCoroutine = null;
+        }
+        RestoreColors();
         if (agent.isOnNavMesh)
         {
             agent.isStopped = true;
@@ -739,7 +654,7 @@ public class ZombieController : MonoBehaviour, IDamageable
             EffectsManager.Instance.Blood(effectPosition, 35);
         }
         if (AudioManager.Instance != null) AudioManager.Instance.ZombieDeath();
-        if (zombieType == ZombieType.Explosivo && playerHealth != null)
+        if (zombieType == ZombieType.Explosivo && playerHealth != null && playerTransform != null)
         {
             float explosionDistance = Vector3.Distance(transform.position, playerTransform.position);
             if (explosionDistance <= 4f)
@@ -777,6 +692,7 @@ public class ZombieController : MonoBehaviour, IDamageable
 
         yield return new WaitForSeconds(1.2f);
         gameObject.SetActive(false);
+        OnReturnedToPool?.Invoke(this);
     }
 
     // Reinicia el Animator al reutilizar el zombie del pool.
@@ -822,23 +738,32 @@ public class ZombieController : MonoBehaviour, IDamageable
         SetColors(Color.red);
         yield return new WaitForSeconds(0.08f);
         RestoreColors();
+        hitFlashCoroutine = null;
     }
 
-    // Aplica un color a todas las partes del cuerpo.
+    // Aplica un color solo a las partes visibles del modelo activo.
     private void SetColors(Color color)
     {
         foreach (Renderer bodyRenderer in bodyRenderers)
         {
-            bodyRenderer.material.color = color;
+            if (bodyRenderer != null && bodyRenderer.enabled &&
+                bodyRenderer.gameObject.activeInHierarchy)
+            {
+                bodyRenderer.material.color = color;
+            }
         }
     }
 
-    // Regresa el cuerpo a sus colores normales.
+    // Regresa el modelo activo a sus colores normales.
     private void RestoreColors()
     {
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
-            bodyRenderers[i].material.color = originalColors[i];
+            if (bodyRenderers[i] != null && bodyRenderers[i].enabled &&
+                bodyRenderers[i].gameObject.activeInHierarchy)
+            {
+                bodyRenderers[i].material.color = originalColors[i];
+            }
         }
     }
 

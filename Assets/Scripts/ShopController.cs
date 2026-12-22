@@ -123,7 +123,11 @@ public class ShopController : MonoBehaviour
 
         if (weaponController.HasWeapon(type))
         {
-            message = "Ya tienes " + displayName + ". Compra municion.";
+            if (weaponController.EquipWeaponByType(type) && inventory != null)
+            {
+                inventory.SelectMainSlot();
+            }
+            message = displayName + " equipado.";
             return;
         }
 
@@ -134,6 +138,7 @@ public class ShopController : MonoBehaviour
         }
 
         weaponController.GiveWeapon(type);
+        if (inventory != null) inventory.SelectMainSlot();
         if (AudioManager.Instance != null) AudioManager.Instance.Buy();
         message = displayName + " comprado y equipado.";
     }
@@ -325,49 +330,97 @@ public class ShopController : MonoBehaviour
         return texture;
     }
 
+    private readonly System.Collections.Generic.Dictionary<string, Texture2D> iconCache =
+        new System.Collections.Generic.Dictionary<string, Texture2D>();
+    private GUIStyle rowStyleCache;
+    private GUIStyle codeStyleCache;
+    private GUIStyle nameStyleCache;
+    private GUIStyle subStyleCache;
+    private GUIStyle priceStyleCache;
+    private GUIStyle windowStyleCache;
+    private GUIStyle stripStyleCache;
+    private GUIStyle titleStyleCache;
+    private GUIStyle moneyStyleCache;
+    private GUIStyle messageStyleCache;
+    private GUIStyle closeStyleCache;
+
+    private Texture2D GetIcon(string icon)
+    {
+        if (iconCache.TryGetValue(icon, out Texture2D cached)) return cached;
+        Texture2D loaded = Resources.Load<Texture2D>("Iconos/" + icon);
+        iconCache[icon] = loaded;
+        return loaded;
+    }
+
+    private void EnsureShopStyles()
+    {
+        if (shopWindowTexture == null)
+        {
+            shopWindowTexture = SolidTexture(new Color(0.07f, 0.07f, 0.09f, 0.97f));
+            shopButtonTexture = SolidTexture(new Color(0.13f, 0.13f, 0.16f));
+            shopAccentTexture = SolidTexture(new Color(0.5f, 0.09f, 0.11f));
+        }
+
+        if (rowStyleCache != null) return;
+
+        rowStyleCache = new GUIStyle(GUI.skin.button);
+        rowStyleCache.hover.background = shopAccentTexture;
+        rowStyleCache.active.background = shopAccentTexture;
+
+        codeStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
+        codeStyleCache.normal.textColor = new Color(1f, 0.75f, 0.75f);
+
+        nameStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
+        nameStyleCache.normal.textColor = Color.white;
+
+        subStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+        subStyleCache.normal.textColor = new Color(0.75f, 0.75f, 0.8f);
+
+        priceStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+        priceStyleCache.normal.textColor = new Color(1f, 0.85f, 0.4f);
+
+        windowStyleCache = new GUIStyle(GUI.skin.box);
+        windowStyleCache.normal.background = shopWindowTexture;
+
+        stripStyleCache = new GUIStyle(GUI.skin.box);
+        stripStyleCache.normal.background = shopAccentTexture;
+
+        titleStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 27, fontStyle = FontStyle.Bold };
+        titleStyleCache.normal.textColor = Color.white;
+
+        moneyStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+        moneyStyleCache.normal.textColor = new Color(0.45f, 1f, 0.55f);
+
+        messageStyleCache = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
+        messageStyleCache.normal.textColor = new Color(1f, 0.85f, 0.4f);
+
+        closeStyleCache = new GUIStyle(GUI.skin.button) { fontSize = 18, fontStyle = FontStyle.Bold };
+        closeStyleCache.normal.background = shopButtonTexture;
+        closeStyleCache.hover.background = shopAccentTexture;
+        closeStyleCache.normal.textColor = Color.white;
+    }
+
     // Fila de catalogo estilo menu: icono, codigo, nombre y precio.
     private bool DrawShopRow(Rect rect, string icon, string code, string name,
         string subtitle, string rightText, bool highlighted)
     {
-        GUIStyle rowStyle = new GUIStyle(GUI.skin.button);
-        rowStyle.normal.background = highlighted ? shopAccentTexture : shopButtonTexture;
-        rowStyle.hover.background = shopAccentTexture;
-        rowStyle.active.background = shopAccentTexture;
-        bool clicked = GUI.Button(rect, "", rowStyle);
+        rowStyleCache.normal.background = highlighted ? shopAccentTexture : shopButtonTexture;
+        bool clicked = GUI.Button(rect, "", rowStyleCache);
 
-        Texture2D iconTexture = Resources.Load<Texture2D>("Iconos/" + icon);
+        Texture2D iconTexture = GetIcon(icon);
         if (iconTexture != null)
         {
             GUI.DrawTexture(new Rect(rect.x + 14f, rect.y + 6f, 84f, 42f),
                 iconTexture, ScaleMode.ScaleToFit);
         }
 
-        GUIStyle codeStyle = new GUIStyle(GUI.skin.label);
-        codeStyle.fontSize = 15;
-        codeStyle.fontStyle = FontStyle.Bold;
-        codeStyle.normal.textColor = new Color(1f, 0.75f, 0.75f);
-        GUI.Label(new Rect(rect.x + 112f, rect.y + 7f, 52f, 22f), code, codeStyle);
-
-        GUIStyle nameStyle = new GUIStyle(GUI.skin.label);
-        nameStyle.fontSize = 20;
-        nameStyle.fontStyle = FontStyle.Bold;
-        nameStyle.normal.textColor = Color.white;
+        GUI.Label(new Rect(rect.x + 112f, rect.y + 7f, 52f, 22f), code, codeStyleCache);
         GUI.Label(new Rect(rect.x + 164f, rect.y + 5f, rect.width - 300f, 26f),
-            name, nameStyle);
-
-        GUIStyle subStyle = new GUIStyle(GUI.skin.label);
-        subStyle.fontSize = 15;
-        subStyle.normal.textColor = new Color(0.75f, 0.75f, 0.8f);
+            name, nameStyleCache);
         GUI.Label(new Rect(rect.x + 164f, rect.y + 30f, rect.width - 300f, 22f),
-            subtitle, subStyle);
-
-        GUIStyle priceStyle = new GUIStyle(GUI.skin.label);
-        priceStyle.fontSize = 20;
-        priceStyle.fontStyle = FontStyle.Bold;
-        priceStyle.alignment = TextAnchor.MiddleRight;
-        priceStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
+            subtitle, subStyleCache);
         GUI.Label(new Rect(rect.x + rect.width - 150f, rect.y + 12f, 132f, 30f),
-            rightText, priceStyle);
+            rightText, priceStyleCache);
         return clicked;
     }
 
@@ -391,12 +444,7 @@ public class ShopController : MonoBehaviour
             return;
         }
 
-        if (shopWindowTexture == null)
-        {
-            shopWindowTexture = SolidTexture(new Color(0.07f, 0.07f, 0.09f, 0.97f));
-            shopButtonTexture = SolidTexture(new Color(0.13f, 0.13f, 0.16f));
-            shopAccentTexture = SolidTexture(new Color(0.5f, 0.09f, 0.11f));
-        }
+        EnsureShopStyles();
 
         float width = Mathf.Min(680f, UiScale.Width * 0.92f);
         float height = Mathf.Min(672f, UiScale.Height * 0.96f);
@@ -409,28 +457,15 @@ public class ShopController : MonoBehaviour
             Texture2D.whiteTexture);
         GUI.color = old;
 
-        GUIStyle windowStyle = new GUIStyle(GUI.skin.box);
-        windowStyle.normal.background = shopWindowTexture;
-        GUI.Box(window, "", windowStyle);
-        GUIStyle stripStyle = new GUIStyle(GUI.skin.box);
-        stripStyle.normal.background = shopAccentTexture;
-        GUI.Box(new Rect(window.x, window.y, width, 6f), "", stripStyle);
+        GUI.Box(window, "", windowStyleCache);
+        GUI.Box(new Rect(window.x, window.y, width, 6f), "", stripStyleCache);
 
-        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 27;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.normal.textColor = Color.white;
         GUI.Label(new Rect(window.x + 24f, window.y + 14f, width - 240f, 36f),
-            "MAQUINA EXPENDEDORA", titleStyle);
+            "MAQUINA EXPENDEDORA", titleStyleCache);
 
         int money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : 0;
-        GUIStyle moneyStyle = new GUIStyle(GUI.skin.label);
-        moneyStyle.fontSize = 22;
-        moneyStyle.fontStyle = FontStyle.Bold;
-        moneyStyle.alignment = TextAnchor.MiddleRight;
-        moneyStyle.normal.textColor = new Color(0.45f, 1f, 0.55f);
         GUI.Label(new Rect(window.x + width - 224f, window.y + 16f, 200f, 32f),
-            "$" + money, moneyStyle);
+            "$" + money, moneyStyleCache);
 
         float rowX = window.x + 20f;
         float rowWidth = width - 40f;
@@ -440,28 +475,36 @@ public class ShopController : MonoBehaviour
 
         if (DrawShopRow(new Rect(rowX, y, rowWidth, rowHeight), "subfusil", "A1",
             "Subfusil", "Automatica - corto alcance",
-            weaponController.HasWeapon(WeaponType.Subfusil) ? "Ya lo tienes" : "$" + submachineGunPrice,
+            weaponController.HasWeapon(WeaponType.Subfusil)
+                ? (weaponController.CurrentWeaponType == WeaponType.Subfusil ? "Equipada" : "Equipar")
+                : "$" + submachineGunPrice,
             weaponController.CurrentWeaponType == WeaponType.Subfusil))
             BuyWeapon(WeaponType.Subfusil, submachineGunPrice, "Subfusil");
         y += rowHeight + gap;
 
         if (DrawShopRow(new Rect(rowX, y, rowWidth, rowHeight), "escopeta", "B2",
             "Escopeta", "Corta distancia - 8 perdigones",
-            weaponController.HasWeapon(WeaponType.Escopeta) ? "Ya lo tienes" : "$" + shotgunPrice,
+            weaponController.HasWeapon(WeaponType.Escopeta)
+                ? (weaponController.CurrentWeaponType == WeaponType.Escopeta ? "Equipada" : "Equipar")
+                : "$" + shotgunPrice,
             weaponController.CurrentWeaponType == WeaponType.Escopeta))
             BuyWeapon(WeaponType.Escopeta, shotgunPrice, "Escopeta");
         y += rowHeight + gap;
 
         if (DrawShopRow(new Rect(rowX, y, rowWidth, rowHeight), "rifle", "C3",
             "Rifle", "Automatico - dano alto",
-            weaponController.HasWeapon(WeaponType.Rifle) ? "Ya lo tienes" : "$" + riflePrice,
+            weaponController.HasWeapon(WeaponType.Rifle)
+                ? (weaponController.CurrentWeaponType == WeaponType.Rifle ? "Equipada" : "Equipar")
+                : "$" + riflePrice,
             weaponController.CurrentWeaponType == WeaponType.Rifle))
             BuyWeapon(WeaponType.Rifle, riflePrice, "Rifle");
         y += rowHeight + gap;
 
         if (DrawShopRow(new Rect(rowX, y, rowWidth, rowHeight), "francotirador", "D4",
             "Francotirador", "Larga distancia - dano masivo",
-            weaponController.HasWeapon(WeaponType.Francotirador) ? "Ya lo tienes" : "$" + sniperPrice,
+            weaponController.HasWeapon(WeaponType.Francotirador)
+                ? (weaponController.CurrentWeaponType == WeaponType.Francotirador ? "Equipada" : "Equipar")
+                : "$" + sniperPrice,
             weaponController.CurrentWeaponType == WeaponType.Francotirador))
             BuyWeapon(WeaponType.Francotirador, sniperPrice, "Francotirador");
         y += rowHeight + gap;
@@ -493,31 +536,10 @@ public class ShopController : MonoBehaviour
             BuyRepair();
         y += rowHeight + gap + 2f;
 
-        GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
-        messageStyle.fontSize = 16;
-        messageStyle.alignment = TextAnchor.MiddleCenter;
-        messageStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
-        GUI.Label(new Rect(window.x, y, width, 24f), message, messageStyle);
+        GUI.Label(new Rect(window.x, y, width, 24f), message, messageStyleCache);
         y += 28f;
 
-        GUIStyle closeStyle = new GUIStyle(GUI.skin.button);
-        closeStyle.fontSize = 18;
-        closeStyle.fontStyle = FontStyle.Bold;
-        closeStyle.normal.background = shopButtonTexture;
-        closeStyle.hover.background = shopAccentTexture;
-        closeStyle.normal.textColor = Color.white;
-        if (GUI.Button(new Rect(rowX, y, rowWidth, 40f), "Cerrar [E]", closeStyle))
+        if (GUI.Button(new Rect(rowX, y, rowWidth, 40f), "Cerrar [E]", closeStyleCache))
             CloseShop();
-    }
-
-    // Texto del boton de arma segun si ya la posees.
-    private string WeaponButtonText(WeaponType type, string displayName, int price)
-    {
-        if (weaponController != null && weaponController.HasWeapon(type))
-        {
-            return displayName + "  -  Ya lo tienes";
-        }
-
-        return displayName + "  $" + price;
     }
 }

@@ -237,6 +237,14 @@ public class InventoryController : MonoBehaviour
         return true;
     }
 
+    // Fuerza el espacio 2 (arma principal) tras comprar o equipar desde la tienda.
+    public void SelectMainSlot()
+    {
+        SelectSlot(2);
+    }
+
+    private GUIStyle slotStyle;
+
     // Dibuja la barra de 5 espacios abajo al centro.
     private void OnGUI()
     {
@@ -258,10 +266,13 @@ public class InventoryController : MonoBehaviour
             "5\nPlaca x" + plates
         };
 
-        GUIStyle style = new GUIStyle(GUI.skin.box);
-        style.fontSize = 14;
-        style.fontStyle = FontStyle.Bold;
-        style.alignment = TextAnchor.MiddleCenter;
+        if (slotStyle == null)
+        {
+            slotStyle = new GUIStyle(GUI.skin.box);
+            slotStyle.fontSize = 14;
+            slotStyle.fontStyle = FontStyle.Bold;
+            slotStyle.alignment = TextAnchor.MiddleCenter;
+        }
 
         for (int i = 0; i < 5; i++)
         {
@@ -269,7 +280,7 @@ public class InventoryController : MonoBehaviour
             GUI.color = selectedSlot == i + 1
                 ? new Color(1f, 0.8f, 0.2f)
                 : new Color(1f, 1f, 1f, 0.75f);
-            GUI.Box(rect, labels[i], style);
+            GUI.Box(rect, labels[i], slotStyle);
         }
 
         GUI.color = Color.white;

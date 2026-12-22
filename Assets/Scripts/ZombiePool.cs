@@ -119,9 +119,9 @@ public class ZombiePool : MonoBehaviour
         Vector3 position = spawnPoints[spawnIndex % spawnPoints.Count].transform.position;
         spawnIndex++;
 
-        // El suelo llega a 28 metros; los spawns a 23 quedan sobre NavMesh.
-        position.x = Mathf.Clamp(position.x, -24f, 24f);
-        position.z = Mathf.Clamp(position.z, -24f, 24f);
+        // El suelo es de 96x96 m (paredes/barricadas a +-38, spawns a +-42).
+        position.x = Mathf.Clamp(position.x, -45f, 45f);
+        position.z = Mathf.Clamp(position.z, -45f, 45f);
         position.y = 0f;
         return position;
     }
@@ -171,8 +171,21 @@ public class ZombiePool : MonoBehaviour
 
         ZombieController zombie = zombieObject.AddComponent<ZombieController>();
         zombie.OnDied += HandleZombieDied;
+        zombie.OnReturnedToPool += HandleZombieReturnedToPool;
         modelsByZombie[zombie] = models;
         return zombie;
+    }
+
+    private void OnDestroy()
+    {
+        foreach (ZombieController zombie in modelsByZombie.Keys)
+        {
+            if (zombie != null)
+            {
+                zombie.OnDied -= HandleZombieDied;
+                zombie.OnReturnedToPool -= HandleZombieReturnedToPool;
+            }
+        }
     }
 
     // Instancia un modelo GLB con su Avatar Humanoid y el Animator comun.
@@ -259,11 +272,20 @@ public class ZombiePool : MonoBehaviour
         return part;
     }
 
-    // Recibe aviso de muerte, devuelve el zombie al pool y avisa la baja.
+    // Recibe aviso de muerte: actualiza contador y economia al instante,
+    // pero espera a que termine DeathRoutine para reutilizar el objeto.
     private void HandleZombieDied(ZombieController zombie, ZombieType type, bool wasHeadshot)
     {
         activeZombieCount = Mathf.Max(0, activeZombieCount - 1);
-        availableZombies.Enqueue(zombie);
         OnZombieKilled?.Invoke(type, wasHeadshot);
+    }
+
+    // Devuelve el zombie al pool una vez oculto tras su animacion de muerte.
+    private void HandleZombieReturnedToPool(ZombieController zombie)
+    {
+        if (zombie != null && !availableZombies.Contains(zombie))
+        {
+            availableZombies.Enqueue(zombie);
+        }
     }
 }

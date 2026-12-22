@@ -295,6 +295,8 @@ public class RoundDirector : MonoBehaviour
         return "Calma";
     }
 
+    private GUIStyle hudStyle;
+
     // Dibuja ronda, restantes, presion y fase hasta el HUD definitivo.
     private void OnGUI()
     {
@@ -316,10 +318,13 @@ public class RoundDirector : MonoBehaviour
                    "s   Tiempo de compra";
         }
 
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = 17;
-        style.fontStyle = FontStyle.Bold;
-        GUI.Label(new Rect(20f, 14f, 760f, 30f), text, style);
+        if (hudStyle == null)
+        {
+            hudStyle = new GUIStyle(GUI.skin.label);
+            hudStyle.fontSize = 17;
+            hudStyle.fontStyle = FontStyle.Bold;
+        }
+        GUI.Label(new Rect(20f, 14f, 760f, 30f), text, hudStyle);
     }
     // Dificultad elegida en el menu de Oleadas: 0 Facil, 1 Normal, 2 Pesadilla.
     private int Difficulty()

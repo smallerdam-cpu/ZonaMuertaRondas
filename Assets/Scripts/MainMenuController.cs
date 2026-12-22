@@ -24,6 +24,7 @@ public class MainMenuController : MonoBehaviour
     private bool loginCreateMode; // True: crear usuario, False: ingresar.
     private bool loginModeSet;
     private static bool sessionActive; // Sesion viva en esta ejecucion del juego.
+    private Texture2D puebloImage; // Captura del mapa Pueblo cacheada.
 
     // Dificultad guardada: 0 Facil, 1 Normal, 2 Pesadilla.
     private int Difficulty
@@ -62,6 +63,7 @@ public class MainMenuController : MonoBehaviour
 
         cardTexture = SolidTexture(new Color(0.09f, 0.09f, 0.11f));
         accentTexture = SolidTexture(new Color(0.45f, 0.08f, 0.1f));
+        puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
     }
 
     // Textura de un solo color para fondos de tarjeta y boton.
@@ -213,7 +215,6 @@ public class MainMenuController : MonoBehaviour
         Rect mapRect = new Rect(margin, y, mapWidth, mapHeight);
         DrawCard(mapRect, "ELEGIDO", "Pueblo",
             "Avenida, callejones y edificios", true);
-        Texture2D puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
         if (puebloImage != null)
         {
             GUI.DrawTexture(new Rect(mapRect.x + 8f, mapRect.y + 38f,

@@ -60,11 +60,20 @@ public class DamagePopups : MonoBehaviour
         });
     }
 
+    private GUIStyle popupStyle;
+
     // Dibuja los numeros subiendo y desvaneciendose.
     private void OnGUI()
     {
         UiScale.Apply();
         Camera mainCamera = Camera.main;
+
+        if (popupStyle == null)
+        {
+            popupStyle = new GUIStyle(GUI.skin.label);
+            popupStyle.fontStyle = FontStyle.Bold;
+            popupStyle.alignment = TextAnchor.MiddleCenter;
+        }
 
         for (int i = popups.Count - 1; i >= 0; i--)
         {
@@ -78,18 +87,15 @@ public class DamagePopups : MonoBehaviour
             }
 
             float alpha = 1f - age / life;
-            GUIStyle style = new GUIStyle(GUI.skin.label);
-            style.fontSize = popup.FontSize;
-            style.fontStyle = FontStyle.Bold;
-            style.alignment = TextAnchor.MiddleCenter;
+            popupStyle.fontSize = popup.FontSize;
             Color color = popup.Color;
             color.a = alpha;
-            style.normal.textColor = color;
+            popupStyle.normal.textColor = color;
 
             if (popup.Centered)
             {
                 float y = UiScale.Height * 0.44f - age * 46f;
-                GUI.Label(new Rect(0f, y, UiScale.Width, 40f), popup.Text, style);
+                GUI.Label(new Rect(0f, y, UiScale.Width, 40f), popup.Text, popupStyle);
             }
             else if (mainCamera != null)
             {
@@ -98,7 +104,7 @@ public class DamagePopups : MonoBehaviour
                 if (screen.z < 0f) continue;
                 float x = screen.x / UiScale.Scale;
                 float y = (Screen.height - screen.y) / UiScale.Scale;
-                GUI.Label(new Rect(x - 50f, y - 18f, 100f, 36f), popup.Text, style);
+                GUI.Label(new Rect(x - 50f, y - 18f, 100f, 36f), popup.Text, popupStyle);
             }
         }
     }

@@ -79,6 +79,8 @@ public class EconomyManager : MonoBehaviour
         {
             RoundDirector.Instance.OnRoundCompleted -= HandleRoundCompleted;
         }
+
+        PlayerProfile.Flush();
     }
 
     // Paga la baja segun tipo, headshot y multiplicador de presion.
@@ -118,7 +120,7 @@ public class EconomyManager : MonoBehaviour
         money += Mathf.RoundToInt(moneyReward * multiplier);
         int earnedPoints = Mathf.RoundToInt(pointsReward * multiplier);
         points += earnedPoints;
-        PlayerProfile.AddProfilePoints(earnedPoints);
+        PlayerProfile.AddProfilePoints(earnedPoints, false);
         DamagePopups.ShowPoints(earnedPoints);
     }
 
@@ -128,7 +130,7 @@ public class EconomyManager : MonoBehaviour
         money += 500 + round * 50;
         int earnedPoints = 250 + round * 25;
         points += earnedPoints;
-        PlayerProfile.AddProfilePoints(earnedPoints);
+        PlayerProfile.AddProfilePoints(earnedPoints, true);
     }
 
     // True si alcanza para pagar ese precio.
@@ -149,16 +151,21 @@ public class EconomyManager : MonoBehaviour
         return true;
     }
 
+    private GUIStyle hudStyle;
+
     // HUD temporal de dinero y puntos arriba a la izquierda.
     private void OnGUI()
     {
         UiScale.Apply();
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = 20;
-        style.fontStyle = FontStyle.Bold;
-        style.normal.textColor = Color.white;
+        if (hudStyle == null)
+        {
+            hudStyle = new GUIStyle(GUI.skin.label);
+            hudStyle.fontSize = 20;
+            hudStyle.fontStyle = FontStyle.Bold;
+            hudStyle.normal.textColor = Color.white;
+        }
 
         string text = "$" + money + "    Puntos: " + points + "    Bajas: " + totalKills;
-        GUI.Label(new Rect(16f, 44f, 560f, 30f), text, style);
+        GUI.Label(new Rect(16f, 44f, 560f, 30f), text, hudStyle);
     }
 }

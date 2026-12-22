@@ -53,7 +53,6 @@ public class WeaponController : MonoBehaviour
         new Dictionary<WeaponType, WeaponStats>(); // Catalogo de armas.
     private readonly List<OwnedWeapon> ownedWeapons = new List<OwnedWeapon>(); // Armas poseidas.
     private readonly RaycastHit[] hitBuffer = new RaycastHit[16]; // Buffer sin asignar memoria por disparo.
-    private readonly List<GameObject> impactPool = new List<GameObject>(); // Marcas de impacto reutilizables.
 
     private Camera playerCamera; // Camara principal.
     private Transform viewModel; // Contenedor del arma frente a la camara.
@@ -62,23 +61,27 @@ public class WeaponController : MonoBehaviour
     private GameObject muzzleFlash; // Destello simple al disparar.
     private OwnedWeapon currentWeapon; // Arma equipada.
     private int currentWeaponIndex; // Indice del arma equipada.
+    private int activeMainWeaponIndex = -1; // Ultima arma principal equipada (espacio 2).
     private float nextFireTime; // Momento en que puede disparar otra vez.
-    private bool isReloading;
+    private bool isReloading; // True mientras recarga.
     private float reloadStartTime; // Inicio de la recarga para la barra.
     private float reloadDuration = 1f; // Duracion de la recarga actual.
+    private Coroutine reloadCoroutine; // Solo se cancela esta al cambiar de arma.
+    private Coroutine muzzleFlashCoroutine; // Evita destellos pegados.
     private readonly List<LineRenderer> tracerPool = new List<LineRenderer>(); // Balas visibles.
-    private int tracerIndex; // Siguiente trazadora a reutilizar. // True mientras recarga.
+    private int tracerIndex; // Siguiente trazadora a reutilizar.
     public bool WeaponsEnabled = true; // La barra lo apaga al elegir consumible.
     private bool isAiming; // True mientras apunta con clic derecho.
-    private int impactPoolIndex; // Siguiente marca de impacto a reutilizar.
-    private Vector3 viewModelBasePosition;
+    private Vector3 viewModelBasePosition; // Posicion normal del arma en pantalla.
     private string viewAnim = ""; // Animacion procedural actual.
     private float viewAnimStart; // Inicio de la animacion.
-    private float viewAnimDuration;
+    private float viewAnimDuration; // Duracion de la animacion.
+    private GUIStyle reloadLabelStyle;
+    private GUIStyle ammoLabelStyle;
     private readonly System.Collections.Generic.List<Transform> armParts =
         new System.Collections.Generic.List<Transform>();
     private readonly System.Collections.Generic.List<Vector3> armBasePositions =
-        new System.Collections.Generic.List<Vector3>(); // Duracion de la animacion. // Posicion normal del arma en pantalla.
+        new System.Collections.Generic.List<Vector3>();
 
     // Nombre del arma equipada para HUD y tienda.
     public string CurrentWeaponName
@@ -174,7 +177,8 @@ public class WeaponController : MonoBehaviour
         };
 
         ownedWeapons.Add(owned);
-        EquipWeapon(ownedWeapons.Count - 1);
+        activeMainWeaponIndex = ownedWeapons.Count - 1;
+        EquipWeapon(activeMainWeaponIndex);
     }
 
     // Agrega municion de reserva al arma equipada. Lo usara la tienda.
@@ -197,21 +201,40 @@ public class WeaponController : MonoBehaviour
         EquipWeapon(0);
     }
 
-    // Equipa el arma principal: la ultima comprada (espacio 2).
+    // Equipa el arma principal activa (espacio 2).
     public bool EquipMainWeapon()
     {
         if (ownedWeapons.Count < 2) return false;
-        EquipWeapon(ownedWeapons.Count - 1);
+        if (activeMainWeaponIndex < 1 || activeMainWeaponIndex >= ownedWeapons.Count)
+        {
+            activeMainWeaponIndex = ownedWeapons.Count - 1;
+        }
+        EquipWeapon(activeMainWeaponIndex);
         return true;
     }
 
-    // Nombre del arma principal para la barra, o vacio si no hay.
-    public string MainWeaponName()
+    // Equipa un arma ya poseida desde la tienda (permite alternar principales).
+    public bool EquipWeaponByType(WeaponType type)
     {
-        return ownedWeapons.Count < 2 ? "" : ownedWeapons[ownedWeapons.Count - 1].Stats.DisplayName;
+        int index = ownedWeapons.FindIndex(weapon => weapon.Type == type);
+        if (index < 0) return false;
+        if (index >= 1) activeMainWeaponIndex = index;
+        EquipWeapon(index);
+        return true;
     }
 
-    // Equipa un arma por indice y cancela cualquier recarga en curso.
+    // Nombre del arma principal activa para la barra, o vacio si no hay.
+    public string MainWeaponName()
+    {
+        if (ownedWeapons.Count < 2) return "";
+        int index = (activeMainWeaponIndex >= 1 && activeMainWeaponIndex < ownedWeapons.Count)
+            ? activeMainWeaponIndex
+            : ownedWeapons.Count - 1;
+        return ownedWeapons[index].Stats.DisplayName;
+    }
+
+    // Equipa un arma por indice y cancela solo la recarga en curso
+    // (sin cortar trazadoras ni fogonazos activos).
     private void EquipWeapon(int index)
     {
         if (index < 0 || index >= ownedWeapons.Count)
@@ -219,9 +242,14 @@ public class WeaponController : MonoBehaviour
             return;
         }
 
-        StopAllCoroutines();
+        if (reloadCoroutine != null)
+        {
+            StopCoroutine(reloadCoroutine);
+            reloadCoroutine = null;
+        }
         isReloading = false;
         currentWeaponIndex = index;
+        if (index >= 1) activeMainWeaponIndex = index;
         currentWeapon = ownedWeapons[index];
         nextFireTime = Time.time + 0.25f;
         ShowCurrentViewModel();
@@ -404,7 +432,7 @@ public class WeaponController : MonoBehaviour
         reloadStartTime = Time.time;
         reloadDuration = currentWeapon.Stats.ReloadTime;
         PlayViewAnimation("reload", reloadDuration);
-        StartCoroutine(ReloadRoutine());
+        reloadCoroutine = StartCoroutine(ReloadRoutine());
     }
 
     // Espera el tiempo de recarga y mueve balas de reserva al cargador.
@@ -418,6 +446,7 @@ public class WeaponController : MonoBehaviour
         currentWeapon.AmmoInMagazine += loaded;
         currentWeapon.ReserveAmmo -= loaded;
         isReloading = false;
+        reloadCoroutine = null;
     }
 
     // Crea los modelos 3D de las armas frente a la camara.
@@ -541,40 +570,13 @@ public class WeaponController : MonoBehaviour
         return flash;
     }
 
-    // Crea una pieza del modelo de arma sin collider.
-    private GameObject CreateViewPart(string partName, Vector3 localPosition, Vector3 scale, Color color)
-    {
-        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        part.name = partName;
-        part.transform.SetParent(viewModel);
-        part.transform.localPosition = localPosition;
-        part.transform.localRotation = Quaternion.identity;
-        part.transform.localScale = scale;
-        part.layer = 31;
-
-        Collider partCollider = part.GetComponent<Collider>();
-        if (partCollider != null)
-        {
-            Destroy(partCollider);
-        }
-
-        Renderer partRenderer = part.GetComponent<Renderer>();
-        if (partRenderer != null)
-        {
-            Material material = new Material(Shader.Find("Standard"));
-            material.color = color;
-            partRenderer.sharedMaterial = material;
-        }
-
-        return part;
-    }
-
     // Muestra el destello de disparo por un instante.
     private void ShowMuzzleFlash()
     {
         if (muzzleFlash != null)
         {
-            StartCoroutine(MuzzleFlashRoutine());
+            if (muzzleFlashCoroutine != null) StopCoroutine(muzzleFlashCoroutine);
+            muzzleFlashCoroutine = StartCoroutine(MuzzleFlashRoutine());
         }
     }
 
@@ -587,6 +589,7 @@ public class WeaponController : MonoBehaviour
         muzzleFlash.SetActive(true);
         yield return new WaitForSeconds(0.04f);
         muzzleFlash.SetActive(false);
+        muzzleFlashCoroutine = null;
     }
 
     // Empuja el arma hacia atras al disparar.
@@ -718,35 +721,6 @@ public class WeaponController : MonoBehaviour
             viewModel.localRotation, targetRotation, 12f * Time.deltaTime);
     }
 
-    // Crea marcas de impacto reutilizables para no crear objetos por disparo.
-    private void CreateImpactPool(int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            GameObject impact = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            impact.name = "Impacto" + (i + 1);
-            impact.transform.localScale = Vector3.one * 0.09f;
-            impact.layer = LayerMask.NameToLayer("Ignore Raycast");
-
-            Collider impactCollider = impact.GetComponent<Collider>();
-            if (impactCollider != null)
-            {
-                Destroy(impactCollider);
-            }
-
-            Renderer impactRenderer = impact.GetComponent<Renderer>();
-            if (impactRenderer != null)
-            {
-                Material material = new Material(Shader.Find("Standard"));
-                material.color = new Color(1f, 0.55f, 0.1f);
-                impactRenderer.sharedMaterial = material;
-            }
-
-            impact.SetActive(false);
-            impactPool.Add(impact);
-        }
-    }
-
     // Posicion mundial aproximada de la punta del canon.
     private Vector3 MuzzleWorldPosition()
     {
@@ -793,18 +767,10 @@ public class WeaponController : MonoBehaviour
         if (line != null) line.enabled = false;
     }
 
-    // Muestra una marca de impacto reutilizada en el punto golpeado.
+    // Muestra chispas de impacto en el punto golpeado.
     private void ShowImpact(Vector3 point)
     {
-        // Chispas de impacto, sin bola.
         EffectsManager.Instance.Burst(point, new Color(1f, 0.8f, 0.4f), 6, 2f);
-    }
-
-    // Oculta la marca de impacto despues de 0.12 segundos.
-    private IEnumerator HideImpactRoutine(GameObject impact)
-    {
-        yield return new WaitForSeconds(0.12f);
-        impact.SetActive(false);
     }
 
     // Dibuja mira y municion temporales hasta el HUD definitivo.
@@ -819,6 +785,13 @@ public class WeaponController : MonoBehaviour
 
         if (isReloading)
         {
+            if (reloadLabelStyle == null)
+            {
+                reloadLabelStyle = new GUIStyle(GUI.skin.label);
+                reloadLabelStyle.fontSize = 15;
+                reloadLabelStyle.fontStyle = FontStyle.Bold;
+                reloadLabelStyle.alignment = TextAnchor.MiddleCenter;
+            }
             float progress = Mathf.Clamp01((Time.time - reloadStartTime) / reloadDuration);
             float barWidth = 220f;
             float barX = centerX - barWidth * 0.5f;
@@ -828,11 +801,7 @@ public class WeaponController : MonoBehaviour
             GUI.color = new Color(1f, 0.75f, 0.15f);
             GUI.Box(new Rect(barX + 2f, barY + 2f, (barWidth - 4f) * progress, 12f), "");
             GUI.color = Color.white;
-            GUIStyle reloadStyle = new GUIStyle(GUI.skin.label);
-            reloadStyle.fontSize = 15;
-            reloadStyle.fontStyle = FontStyle.Bold;
-            reloadStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(new Rect(barX, barY - 24f, barWidth, 22f), "RECARGANDO", reloadStyle);
+            GUI.Label(new Rect(barX, barY - 24f, barWidth, 22f), "RECARGANDO", reloadLabelStyle);
         }
 
         string ammoText = CurrentWeaponName + "  " + AmmoInMagazine + " / " + ReserveAmmo;
@@ -841,11 +810,14 @@ public class WeaponController : MonoBehaviour
             ammoText += "  RECARGANDO";
         }
 
-        GUIStyle ammoStyle = new GUIStyle(GUI.skin.label);
-        ammoStyle.fontSize = 18;
-        ammoStyle.fontStyle = FontStyle.Bold;
-        ammoStyle.alignment = TextAnchor.MiddleRight;
-        GUI.Label(new Rect(UiScale.Width - 320f, UiScale.Height - 50f, 300f, 30f), ammoText, ammoStyle);
+        if (ammoLabelStyle == null)
+        {
+            ammoLabelStyle = new GUIStyle(GUI.skin.label);
+            ammoLabelStyle.fontSize = 18;
+            ammoLabelStyle.fontStyle = FontStyle.Bold;
+            ammoLabelStyle.alignment = TextAnchor.MiddleRight;
+        }
+        GUI.Label(new Rect(UiScale.Width - 320f, UiScale.Height - 50f, 300f, 30f), ammoText, ammoLabelStyle);
     }
 
     // Define dano, cargador, cadencia y dispersion de cada arma.

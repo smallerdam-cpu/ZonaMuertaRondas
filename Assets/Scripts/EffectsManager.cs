@@ -9,6 +9,8 @@ public class EffectsManager : MonoBehaviour
     private static EffectsManager instance; // Unica instancia.
     private readonly List<ParticleSystem> pool = new List<ParticleSystem>(); // Sistemas libres.
     private int poolIndex; // Siguiente sistema a reutilizar.
+    private Material sharedSoftMaterial; // Material compartido para humo/fuego/chispas.
+    private Material sharedBloodMaterial; // Material compartido para sangre.
 
     // Devuelve la instancia, creandola si no existe.
     public static EffectsManager Instance
@@ -29,6 +31,9 @@ public class EffectsManager : MonoBehaviour
     // Prepara 12 sistemas de particulas reutilizables.
     private void Awake()
     {
+        sharedSoftMaterial = CreateParticleMaterial("Efectos/humo");
+        sharedBloodMaterial = CreateParticleMaterial("Efectos/sangre");
+
         for (int i = 0; i < 12; i++)
         {
             GameObject effectObject = new GameObject("Particulas" + (i + 1));
@@ -62,7 +67,7 @@ public class EffectsManager : MonoBehaviour
         shape.radius = 0.12f;
 
         ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
-        renderer.material = CreateParticleMaterial();
+        renderer.sharedMaterial = sharedSoftMaterial;
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
@@ -74,9 +79,9 @@ public class EffectsManager : MonoBehaviour
             return;
         }
 
-        ParticleSystem particles = pool[poolIndex];
-        poolIndex = (poolIndex + 1) % pool.Count;
+        ParticleSystem particles = NextSystem();
         particles.transform.position = position;
+        SetSoftTexture(particles);
 
         ParticleSystem.MainModule main = particles.main;
         main.startColor = color;
@@ -90,27 +95,29 @@ public class EffectsManager : MonoBehaviour
     // Sangre al herir o matar un zombie normal.
     public void Blood(Vector3 position, int count)
     {
+        if (pool.Count == 0)
+        {
+            return;
+        }
+
         // Gotas oscuras con textura de salpicadura irregular.
         ParticleSystem particles = NextSystem();
         particles.transform.position = position;
+        SetBloodTexture(particles);
         ParticleSystem.MainModule main = particles.main;
         main.startColor = new Color(0.42f, 0.01f, 0.01f, 0.95f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.2f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.2f);
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.85f);
         main.gravityModifier = 1.6f;
-        SetBloodTexture(particles);
         particles.Emit(count);
     }
 
-    // Aplica la textura de sangre si existe; si no, la suave.
+    // Asigna el material compartido de sangre sin crear materiales nuevos.
     private void SetBloodTexture(ParticleSystem particles)
     {
         ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
-        Material material = CreateParticleMaterial();
-        Texture2D blood = Resources.Load<Texture2D>("Efectos/sangre");
-        if (blood != null) material.mainTexture = blood;
-        renderer.material = material;
+        renderer.sharedMaterial = sharedBloodMaterial != null ? sharedBloodMaterial : sharedSoftMaterial;
     }
 
     // Liquido radioactivo verde del Escupidor y el Explosivo.
@@ -135,6 +142,11 @@ public class EffectsManager : MonoBehaviour
     // Explosion grande real: bola de fuego suave, chispas, humo y destello de luz.
     public void BigExplosion(Vector3 position, float scale)
     {
+        if (pool.Count == 0)
+        {
+            return;
+        }
+
         // Bola de fuego: particulas grandes con textura suave.
         ParticleSystem fireball = NextSystem();
         fireball.transform.position = position;
@@ -172,19 +184,15 @@ public class EffectsManager : MonoBehaviour
         return particles;
     }
 
-    // Textura suave de humo para que no se vean cuadrados.
+    // Restaura siempre el material compartido suave (evita que quede pegada la textura de sangre).
     private void SetSoftTexture(ParticleSystem particles)
     {
         ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
-        if (renderer.material.mainTexture == null)
-        {
-            Texture2D softTexture = Resources.Load<Texture2D>("Efectos/humo");
-            if (softTexture != null) renderer.material.mainTexture = softTexture;
-        }
+        renderer.sharedMaterial = sharedSoftMaterial;
     }
 
     // Material de particulas transparente de verdad (sin cuadrados opacos).
-    public static Material CreateParticleMaterial()
+    public static Material CreateParticleMaterial(string texturePath = "Efectos/humo")
     {
         Material material = new Material(Shader.Find("Particles/Standard Unlit"));
         material.SetFloat("_Mode", 2f); // Transparent.
@@ -193,8 +201,12 @@ public class EffectsManager : MonoBehaviour
         material.SetInt("_ZWrite", 0);
         material.EnableKeyword("_ALPHABLEND_ON");
         material.renderQueue = 3000;
-        Texture2D softTexture = Resources.Load<Texture2D>("Efectos/humo");
-        if (softTexture != null) material.mainTexture = softTexture;
+        Texture2D texture = Resources.Load<Texture2D>(texturePath);
+        if (texture == null && texturePath != "Efectos/humo")
+        {
+            texture = Resources.Load<Texture2D>("Efectos/humo");
+        }
+        if (texture != null) material.mainTexture = texture;
         return material;
     }
 

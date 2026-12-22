@@ -51,7 +51,8 @@ public static class PlayerProfile
     }
 
     // Suma puntos ganados en partida al perfil permanente.
-    public static void AddProfilePoints(int amount)
+    // En combate se puede pasar saveImmediately = false y llamar Flush() al final de ronda/muerte.
+    public static void AddProfilePoints(int amount, bool saveImmediately = true)
     {
         if (amount <= 0)
         {
@@ -59,6 +60,15 @@ public static class PlayerProfile
         }
 
         PlayerPrefs.SetInt(ProfilePointsKey, ProfilePoints + amount);
+        if (saveImmediately)
+        {
+            PlayerPrefs.Save();
+        }
+    }
+
+    // Guarda a disco los cambios pendientes del perfil.
+    public static void Flush()
+    {
         PlayerPrefs.Save();
     }
 

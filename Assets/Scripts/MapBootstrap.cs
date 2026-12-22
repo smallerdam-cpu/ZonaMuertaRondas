@@ -158,6 +158,7 @@ public class MapBootstrap : MonoBehaviour
     {
         GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         pole.name = "Farola";
+        if (mapRoot != null) pole.transform.SetParent(mapRoot);
         pole.transform.position = new Vector3(position.x, position.y * 0.5f, position.z);
         pole.transform.localScale = new Vector3(0.12f, position.y * 0.5f, 0.12f);
         pole.layer = LayerMask.NameToLayer("Ignore Raycast");
@@ -166,13 +167,12 @@ public class MapBootstrap : MonoBehaviour
         Renderer poleRenderer = pole.GetComponent<Renderer>();
         if (poleRenderer != null)
         {
-            Material poleMaterial = new Material(Shader.Find("Standard"));
-            poleMaterial.color = new Color(0.08f, 0.08f, 0.09f);
-            poleRenderer.sharedMaterial = poleMaterial;
+            poleRenderer.sharedMaterial = GetSimpleMaterial("FarolaPoste", "Standard", new Color(0.08f, 0.08f, 0.09f));
         }
 
         GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bulb.name = "Foco";
+        if (mapRoot != null) bulb.transform.SetParent(mapRoot);
         bulb.transform.position = position;
         bulb.transform.localScale = Vector3.one * 0.32f;
         bulb.layer = LayerMask.NameToLayer("Ignore Raycast");
@@ -181,12 +181,11 @@ public class MapBootstrap : MonoBehaviour
         Renderer bulbRenderer = bulb.GetComponent<Renderer>();
         if (bulbRenderer != null)
         {
-            Material bulbMaterial = new Material(Shader.Find("Unlit/Color"));
-            bulbMaterial.color = color;
-            bulbRenderer.sharedMaterial = bulbMaterial;
+            bulbRenderer.sharedMaterial = GetSimpleMaterial("FarolaFoco|" + color, "Unlit/Color", color);
         }
 
         GameObject lightObject = new GameObject("LuzFarola");
+        if (mapRoot != null) lightObject.transform.SetParent(mapRoot);
         lightObject.transform.position = position;
         Light light = lightObject.AddComponent<Light>();
         light.type = LightType.Point;
@@ -196,7 +195,18 @@ public class MapBootstrap : MonoBehaviour
         light.shadows = LightShadows.None;
     }
 
-    // Crea el suelo principal de 56 por 56 metros, con area exterior para spawns.
+    // Material plano compartido por clave para farolas y detalles.
+    private Material GetSimpleMaterial(string key, string shaderName, Color color)
+    {
+        if (materialCache.TryGetValue(key, out Material cached)) return cached;
+        Shader shader = Shader.Find(shaderName);
+        Material material = new Material(shader != null ? shader : Shader.Find("Standard"));
+        material.color = color;
+        materialCache[key] = material;
+        return material;
+    }
+
+    // Crea el suelo principal de 96 por 96 metros, con area exterior para spawns.
     private void CreateFloor()
     {
         CreateBox(
@@ -306,13 +316,22 @@ public class MapBootstrap : MonoBehaviour
         barrel.transform.SetParent(mapRoot);
         barrel.transform.position = position + new Vector3(0f, 0.55f, 0f);
         barrel.transform.localScale = new Vector3(0.75f, 0.55f, 0.75f);
-        // Tambor rojo de metal con textura real y explosion al dispararle.
-        Material barrelMaterial = new Material(Shader.Find("Standard"));
-        Texture2D barrelTexture = Resources.Load<Texture2D>("Texturas/tambor");
-        if (barrelTexture != null) barrelMaterial.mainTexture = barrelTexture;
-        else barrelMaterial.color = new Color(0.72f, 0.1f, 0.08f);
-        barrelMaterial.SetFloat("_Glossiness", 0.25f);
-        barrel.GetComponent<Renderer>().material = barrelMaterial;
+        // Tambor rojo de metal con textura real compartida y explosion al dispararle.
+        const string barrelKey = "TamborExplosivo";
+        if (!materialCache.TryGetValue(barrelKey, out Material barrelMaterial))
+        {
+            barrelMaterial = new Material(Shader.Find("Standard"));
+            if (!textureCache.TryGetValue("Texturas/tambor", out Texture2D barrelTexture))
+            {
+                barrelTexture = Resources.Load<Texture2D>("Texturas/tambor");
+                textureCache["Texturas/tambor"] = barrelTexture;
+            }
+            if (barrelTexture != null) barrelMaterial.mainTexture = barrelTexture;
+            else barrelMaterial.color = new Color(0.72f, 0.1f, 0.08f);
+            barrelMaterial.SetFloat("_Glossiness", 0.25f);
+            materialCache[barrelKey] = barrelMaterial;
+        }
+        barrel.GetComponent<Renderer>().sharedMaterial = barrelMaterial;
         barrel.AddComponent<ExplosiveBarrel>();
     }
 
@@ -726,9 +745,10 @@ public class MapBootstrap : MonoBehaviour
         box.transform.localRotation = Quaternion.identity;
         box.transform.localScale = scale;
 
-        // Estatico para batching, salvo carros y maquina que se mueven/queman.
+        // Estatico para batching, salvo carros, maquina y tablas de barricada dinamicas.
         if (parent != null && parent.name != "CarroEncendido" &&
-            parent.name != "MaquinaExpendedora" && parent.name != "ZonaCompra")
+            parent.name != "MaquinaExpendedora" && parent.name != "ZonaCompra" &&
+            !objectName.StartsWith("Tabla"))
         {
             box.isStatic = true;
         }
@@ -760,7 +780,6 @@ public class MapBootstrap : MonoBehaviour
         if (objectName == "Suelo") textureName = "Texturas/suelo";
         else if (objectName.StartsWith("Pared") || objectName.StartsWith("Muro") || objectName == "BloqueCentral")
             textureName = "Texturas/pared";
-        else if (objectName.StartsWith("Techo")) textureName = "Texturas/techo";
         else if (objectName.StartsWith("Puerta")) textureName = "Texturas/puerta";
         else if (objectName.StartsWith("Ventana")) textureName = "Texturas/ventana";
 
