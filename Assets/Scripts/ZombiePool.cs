@@ -192,6 +192,15 @@ public class ZombiePool : MonoBehaviour
         Animator animator = model.GetComponent<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();
         animator.runtimeAnimatorController = zombieAnimator;
+        if (avatar == null || !avatar.isValid)
+        {
+            // Sin Avatar valido el modelo queda en pose T: avisar y
+            // usar el del primer zombie normal como respaldo.
+            Debug.LogWarning("ZombiePool: Avatar faltante o invalido en " +
+                prefab.name + ", revisa su campo en el Inspector.");
+            if (normalAvatars != null && normalAvatars.Length > 0)
+                avatar = normalAvatars[0];
+        }
         animator.avatar = avatar;
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;

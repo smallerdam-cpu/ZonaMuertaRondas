@@ -66,6 +66,32 @@ public class MapBootstrap : MonoBehaviour
         CreateNightLighting();
     }
 
+    // Solo editor: construye el mapa sin Play para captura.
+    // No se guarda en la escena ni entra al juego.
+    public void BuildPreview()
+    {
+        ClearPreview();
+        Instance = this;
+        GameObject rootObject = new GameObject("MapaPreview");
+        rootObject.hideFlags = HideFlags.DontSaveInEditor;
+        mapRoot = rootObject.transform;
+        CreateFloor();
+        CreatePerimeterWalls();
+        CreateCover();
+        CreateBarricades();
+        CreateBuyZone();
+        CreateVendingMachine();
+        CreateSpawnPoints();
+        CreateNightLighting();
+    }
+
+    // Solo editor: borra la vista previa del mapa.
+    public void ClearPreview()
+    {
+        GameObject preview = GameObject.Find("MapaPreview");
+        if (preview != null) DestroyImmediate(preview);
+    }
+
     // Construye el NavMesh en Awake, antes de que el pool cree zombies.
     // Fuerza la configuracion por codigo para no depender del Inspector.
     private void BuildNavMeshNow()

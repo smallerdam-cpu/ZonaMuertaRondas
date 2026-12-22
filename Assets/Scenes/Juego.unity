@@ -380,11 +380,11 @@ MonoBehaviour:
   - {fileID: 9000000, guid: dd61edfc58e45444eae066fb6d6a1309, type: 2}
   - {fileID: 9000000, guid: 4087dbe8f47e6094082d32bb9ef7bb47, type: 2}
   runnerPrefab: {fileID: -8148156210950934553, guid: 45ed0c818275f4b4c8628dc0c6b60583, type: 3}
-  runnerAvatar: {fileID: 0}
+  runnerAvatar: {fileID: 9000000, guid: c04926c96b389e64d80a17b659228f2a, type: 2}
   bloaterPrefab: {fileID: -8148156210950934553, guid: 26a6d7ff5646b3f4cacbdb9c9aaaf820, type: 3}
-  bloaterAvatar: {fileID: 0}
+  bloaterAvatar: {fileID: 9000000, guid: a9c4a33f68ec4fc40ad73a70233502ec, type: 2}
   brutePrefab: {fileID: -8148156210950934553, guid: 4b7b4e3b619efc44088d0cd31198e45b, type: 3}
-  bruteAvatar: {fileID: 0}
+  bruteAvatar: {fileID: 9000000, guid: 73138f598cb8d0741ae99dc5fe518bbe, type: 2}
   zombieAnimator: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
   spawnTestWave: 0
   testWaveCount: 8
@@ -727,7 +727,7 @@ Transform:
   m_GameObject: {fileID: 1524421423}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -17}
+  m_LocalPosition: {x: 0, y: 0, z: -15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

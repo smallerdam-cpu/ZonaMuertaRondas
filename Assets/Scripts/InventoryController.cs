@@ -19,7 +19,8 @@ public class InventoryController : MonoBehaviour
     private WeaponController weapons; // Armas del jugador.
     private PlayerHealth health; // Vida del jugador.
     private int selectedSlot = 1; // Espacio elegido, de 1 a 5.
-    private int grenades; // Granadas guardadas.
+    private int grenades;
+    private WeaponController weaponController; // Granadas guardadas.
     private int medkits; // Botiquines guardados.
     private int plates; // Placas guardadas.
 
@@ -122,6 +123,8 @@ public class InventoryController : MonoBehaviour
         }
 
         grenades--;
+        if (weaponController == null) weaponController = GetComponent<WeaponController>();
+        if (weaponController != null) weaponController.PlayViewAnimation("grenade", 0.7f);
         if (AudioManager.Instance != null) AudioManager.Instance.Reload();
 
         // Granada de verdad: cuerpo ovalado, tapa, palanca y anilla.
@@ -196,6 +199,8 @@ public class InventoryController : MonoBehaviour
         medkits--;
         health.Heal(healAmount);
         if (AudioManager.Instance != null) AudioManager.Instance.Heal();
+        if (weaponController == null) weaponController = GetComponent<WeaponController>();
+        if (weaponController != null) weaponController.PlayViewAnimation("heal", 1.1f);
         return true;
     }
 
@@ -209,6 +214,8 @@ public class InventoryController : MonoBehaviour
 
         plates--;
         health.AddArmor(armorAmount);
+        if (weaponController == null) weaponController = GetComponent<WeaponController>();
+        if (weaponController != null) weaponController.PlayViewAnimation("plate", 1.1f);
         if (AudioManager.Instance != null) AudioManager.Instance.Buy();
         return true;
     }

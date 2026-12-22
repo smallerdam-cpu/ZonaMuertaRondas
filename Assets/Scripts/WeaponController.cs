@@ -71,7 +71,14 @@ public class WeaponController : MonoBehaviour
     public bool WeaponsEnabled = true; // La barra lo apaga al elegir consumible.
     private bool isAiming; // True mientras apunta con clic derecho.
     private int impactPoolIndex; // Siguiente marca de impacto a reutilizar.
-    private Vector3 viewModelBasePosition; // Posicion normal del arma en pantalla.
+    private Vector3 viewModelBasePosition;
+    private string viewAnim = ""; // Animacion procedural actual.
+    private float viewAnimStart; // Inicio de la animacion.
+    private float viewAnimDuration;
+    private readonly System.Collections.Generic.List<Transform> armParts =
+        new System.Collections.Generic.List<Transform>();
+    private readonly System.Collections.Generic.List<Vector3> armBasePositions =
+        new System.Collections.Generic.List<Vector3>(); // Duracion de la animacion. // Posicion normal del arma en pantalla.
 
     // Nombre del arma equipada para HUD y tienda.
     public string CurrentWeaponName
@@ -140,6 +147,8 @@ public class WeaponController : MonoBehaviour
         HandleAim();
         HandleReloadInput();
         HandleFireInput();
+        if (Input.GetKeyDown(KeyCode.F) && !isReloading)
+            PlayViewAnimation("inspect", 2.2f); // Admirar el arma con F.
         UpdateViewModelKick();
     }
 
@@ -394,6 +403,7 @@ public class WeaponController : MonoBehaviour
         if (AudioManager.Instance != null) AudioManager.Instance.Reload();
         reloadStartTime = Time.time;
         reloadDuration = currentWeapon.Stats.ReloadTime;
+        PlayViewAnimation("reload", reloadDuration);
         StartCoroutine(ReloadRoutine());
     }
 
@@ -440,7 +450,7 @@ public class WeaponController : MonoBehaviour
         GameObject viewModelObject = new GameObject("ArmaVista");
         viewModel = viewModelObject.transform;
         viewModel.SetParent(cameraTransform);
-        viewModelBasePosition = new Vector3(0.3f, -0.26f, 0.5f);
+        viewModelBasePosition = new Vector3(0.17f, -0.24f, 0.5f);
         viewModel.localPosition = viewModelBasePosition;
         viewModel.localRotation = Quaternion.identity;
 
@@ -450,6 +460,7 @@ public class WeaponController : MonoBehaviour
         CreateWeaponModel(WeaponType.Escopeta, "Armas/PROP_08_Shotgun");
         CreateWeaponModel(WeaponType.Francotirador, "Armas/PROP_09_SniperRifle");
 
+        CreateArms();
         muzzleFlash = CreateMuzzleFlash();
         muzzleFlash.SetActive(false);
         ShowCurrentViewModel();
@@ -588,15 +599,123 @@ public class WeaponController : MonoBehaviour
     }
 
     // Regresa el arma a su posicion normal con suavidad.
+    // Animacion procedural del arma: reload, grenade, heal, plate, inspect.
+    public void PlayViewAnimation(string name, float duration)
+    {
+        viewAnim = name;
+        viewAnimStart = Time.time;
+        viewAnimDuration = Mathf.Max(0.1f, duration);
+    }
+
+    // Brazos en primera persona: antebrazos con manga y manos al arma.
+    private void CreateArms()
+    {
+        Material sleeve = new Material(Shader.Find("Standard"));
+        sleeve.color = new Color(0.22f, 0.26f, 0.2f);
+        sleeve.SetFloat("_Glossiness", 0f);
+        Material skin = new Material(Shader.Find("Standard"));
+        skin.color = new Color(0.72f, 0.52f, 0.4f);
+        skin.SetFloat("_Glossiness", 0f);
+
+        CreateArm(new Vector3(0.3f, -0.62f, -0.34f), new Vector3(0.0f, -0.12f, 0.0f), sleeve, skin);
+        CreateArm(new Vector3(-0.52f, -0.66f, -0.26f), new Vector3(-0.06f, -0.14f, 0.36f), sleeve, skin);
+    }
+
+    private void CreateArm(Vector3 from, Vector3 to, Material sleeve, Material skin)
+    {
+        GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        arm.name = "Brazo";
+        arm.transform.SetParent(viewModel);
+        arm.layer = 31;
+        Destroy(arm.GetComponent<Collider>());
+        Vector3 middle = (from + to) * 0.5f;
+        arm.transform.localPosition = middle;
+        arm.transform.localRotation = Quaternion.FromToRotation(
+            Vector3.up, (to - from).normalized);
+        arm.transform.localScale = new Vector3(0.14f, Vector3.Distance(from, to) * 0.5f, 0.14f);
+        arm.GetComponent<Renderer>().sharedMaterial = sleeve;
+        armParts.Add(arm.transform);
+        armBasePositions.Add(arm.transform.localPosition);
+
+        GameObject hand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        hand.name = "Mano";
+        hand.transform.SetParent(viewModel);
+        hand.layer = 31;
+        Destroy(hand.GetComponent<Collider>());
+        hand.transform.localPosition = to;
+        hand.transform.localScale = new Vector3(0.13f, 0.1f, 0.16f);
+        hand.GetComponent<Renderer>().sharedMaterial = skin;
+        armParts.Add(hand.transform);
+        armBasePositions.Add(hand.transform.localPosition);
+    }
+
+    // Retroceso y animaciones procedurales del arma en pantalla.
     private void UpdateViewModelKick()
     {
-        if (viewModel != null)
+        if (viewModel == null) return;
+
+        Vector3 targetPosition = viewModelBasePosition;
+        Quaternion targetRotation = Quaternion.identity;
+
+        if (!string.IsNullOrEmpty(viewAnim))
         {
-            viewModel.localPosition = Vector3.Lerp(
-                viewModel.localPosition,
-                viewModelBasePosition,
-                14f * Time.deltaTime);
+            float t = (Time.time - viewAnimStart) / viewAnimDuration;
+            if (t >= 1f)
+            {
+                viewAnim = "";
+            }
+            else
+            {
+                float wave = Mathf.Sin(t * Mathf.PI); // Sube y baja suave.
+                if (viewAnim == "reload")
+                {
+                    targetPosition += new Vector3(-0.08f, -0.22f, 0f) * wave;
+                    targetRotation = Quaternion.Euler(38f * wave, 0f, 24f * wave);
+                }
+                else if (viewAnim == "grenade")
+                {
+                    targetPosition += new Vector3(0.12f, 0.3f, 0.18f) * wave;
+                    targetRotation = Quaternion.Euler(-55f * wave, 0f, 0f);
+                }
+                else if (viewAnim == "heal")
+                {
+                    targetPosition += new Vector3(-0.14f, -0.3f, 0f) * wave;
+                    targetRotation = Quaternion.Euler(20f * wave, 30f * wave, 0f);
+                }
+                else if (viewAnim == "plate")
+                {
+                    targetPosition += new Vector3(0f, -0.34f, -0.1f) * wave;
+                    targetRotation = Quaternion.Euler(48f * wave, 0f, 0f);
+                }
+                else if (viewAnim == "inspect")
+                {
+                    float turn = Mathf.Sin(t * Mathf.PI * 2f);
+                    targetPosition += new Vector3(-0.16f, 0.06f, 0f) * wave;
+                    targetRotation = Quaternion.Euler(12f * wave, 55f * turn, 18f * wave);
+                }
+            }
         }
+
+        // En curacion y placa los dos brazos suben al centro, visibles.
+        float armLift = 0f;
+        if (viewAnim == "heal" || viewAnim == "plate")
+        {
+            float t = Mathf.Clamp01((Time.time - viewAnimStart) / viewAnimDuration);
+            armLift = Mathf.Sin(t * Mathf.PI);
+        }
+        for (int i = 0; i < armParts.Count; i++)
+        {
+            Vector3 offset = new Vector3(
+                (i < 2 ? -0.1f : 0.16f) * armLift,
+                0.34f * armLift,
+                0.05f * armLift);
+            armParts[i].localPosition = armBasePositions[i] + offset;
+        }
+
+        viewModel.localPosition = Vector3.Lerp(
+            viewModel.localPosition, targetPosition, 12f * Time.deltaTime);
+        viewModel.localRotation = Quaternion.Slerp(
+            viewModel.localRotation, targetRotation, 12f * Time.deltaTime);
     }
 
     // Crea marcas de impacto reutilizables para no crear objetos por disparo.

@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 // dificultad, mapa, personaje e iniciar. Va en "MenuPrincipal".
 public class MainMenuController : MonoBehaviour
 {
-    private enum Screen { Login, Main, Waves, Settings, Controls, ProfileShop }
+    private enum Screen { Login, Main, Waves, Character, Settings, Controls, ProfileShop }
 
     private Screen screen = Screen.Login; // Pantalla actual del menu.
     private bool isLoading; // True mientras carga la partida.
@@ -24,7 +24,6 @@ public class MainMenuController : MonoBehaviour
     private bool loginCreateMode; // True: crear usuario, False: ingresar.
     private bool loginModeSet;
     private static bool sessionActive; // Sesion viva en esta ejecucion del juego.
-    private static bool appStarted; // True tras el primer arranque del juego. // Modo inicial ya elegido segun cuenta. // Progreso de esa carga. // Fondo solido de acento rojo.
 
     // Dificultad guardada: 0 Facil, 1 Normal, 2 Pesadilla.
     private int Difficulty
@@ -52,7 +51,6 @@ public class MainMenuController : MonoBehaviour
             mainCamera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
         }
 
-        appStarted = true;
 
         // Si ya inicio sesion y vuelve del juego (pausa o muerte),
         // directo al menu principal, sin pedir login otra vez.
@@ -97,6 +95,7 @@ public class MainMenuController : MonoBehaviour
         {
             case Screen.Login: DrawLogin(); break;
             case Screen.Waves: DrawWaves(); break;
+            case Screen.Character: DrawCharacter(); break;
             case Screen.Settings: DrawSettings(); break;
             case Screen.Controls: DrawControls(); break;
             case Screen.ProfileShop: DrawProfileShop(); break;
@@ -194,6 +193,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     // Menu de Oleadas: dificultad, mapa, personaje e iniciar.
+    // Oleadas: mapa grande a la izquierda, dificultad a la derecha.
     private void DrawWaves()
     {
         float margin = UiScale.Width * 0.06f;
@@ -204,16 +204,32 @@ public class MainMenuController : MonoBehaviour
             "OLEADAS", TextStyle(36, Color.white, true));
         y += 56f;
 
-        // Dificultad.
-        GUI.Label(new Rect(margin, y, width, 28f),
-            "Dificultad", TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
-        y += 34f;
+        float mapWidth = width * 0.52f;
+        float sideX = margin + mapWidth + 18f;
+        float sideWidth = width - mapWidth - 18f;
+        float mapHeight = UiScale.Height * 0.52f;
 
+        // Tarjeta grande del mapa con su imagen de fondo.
+        Rect mapRect = new Rect(margin, y, mapWidth, mapHeight);
+        DrawCard(mapRect, "ELEGIDO", "Pueblo",
+            "Avenida, callejones y edificios", true);
+        Texture2D puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
+        if (puebloImage != null)
+        {
+            GUI.DrawTexture(new Rect(mapRect.x + 8f, mapRect.y + 38f,
+                mapRect.width - 16f, mapRect.height - 118f),
+                puebloImage, ScaleMode.ScaleAndCrop);
+        }
+
+        // Dificultad en tarjetas apiladas a la derecha.
+        GUI.Label(new Rect(sideX, y, sideWidth, 28f),
+            "Dificultad", TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
         string[] difficulties = { "Facil", "Normal", "Pesadilla" };
-        float diffWidth = (width - 36f) / 3f;
+        float cardHeight = (mapHeight - 34f - 36f) / 3f;
         for (int i = 0; i < difficulties.Length; i++)
         {
-            Rect rect = new Rect(margin + i * (diffWidth + 18f), y, diffWidth, 96f);
+            Rect rect = new Rect(sideX, y + 34f + i * (cardHeight + 18f),
+                sideWidth, cardHeight);
             if (DrawCard(rect, Difficulty == i ? "ELEGIDA" : "", difficulties[i],
                 i == 0 ? "Menos zombies y vida" : i == 2 ? "Mas zombies, vida y especiales" : "La experiencia base",
                 Difficulty == i))
@@ -221,33 +237,21 @@ public class MainMenuController : MonoBehaviour
                 Difficulty = i;
             }
         }
-        y += 112f;
+        y += mapHeight + 18f;
 
-        // Mapa: uno jugable, los demas proximamente.
-        GUI.Label(new Rect(margin, y, width, 28f),
-            "Mapa", TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
-        y += 34f;
-
-        DrawCard(new Rect(margin, y, diffWidth, 96f),
-            "ELEGIDO", "Pueblo", "Avenida, callejones y edificios", true);
-        DrawCard(new Rect(margin + diffWidth + 18f, y, diffWidth, 96f),
+        // Mapas proximos en fila chica.
+        float smallWidth = (width - 36f) / 3f;
+        DrawCard(new Rect(margin, y, smallWidth, 64f),
             "PROXIMAMENTE", "Mapa 2", "En construccion", false);
-        DrawCard(new Rect(margin + (diffWidth + 18f) * 2f, y, diffWidth, 96f),
+        DrawCard(new Rect(margin + smallWidth + 18f, y, smallWidth, 64f),
             "PROXIMAMENTE", "Mapa 3", "En construccion", false);
-        y += 112f;
+        if (DrawCard(new Rect(margin + (smallWidth + 18f) * 2f, y, smallWidth, 64f),
+            "PERSONAJE", SelectedCharacterName(), "Toca para cambiar", false))
+        {
+            screen = Screen.Character;
+        }
+        y += 82f;
 
-        // Personaje.
-        GUI.Label(new Rect(margin, y, width, 28f),
-            "Personaje   -   Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
-            TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
-        y += 34f;
-
-        DrawCharacterCard(CharacterType.Soldado, margin, y, diffWidth, 118f);
-        DrawCharacterCard(CharacterType.Explorador, margin + diffWidth + 18f, y, diffWidth, 118f);
-        DrawCharacterCard(CharacterType.Tanque, margin + (diffWidth + 18f) * 2f, y, diffWidth, 118f);
-        y += 136f;
-
-        // Iniciar y volver.
         float buttonWidth = (width - 18f) * 0.66f;
         GUIStyle startStyle = new GUIStyle(GUI.skin.button);
         startStyle.fontSize = 26;
@@ -260,10 +264,42 @@ public class MainMenuController : MonoBehaviour
         {
             StartCoroutine(LoadGameRoutine());
         }
-
         if (GUI.Button(new Rect(margin + buttonWidth + 18f, y, width - buttonWidth - 18f, 60f), "VOLVER"))
         {
             screen = Screen.Main;
+        }
+    }
+
+    private string SelectedCharacterName()
+    {
+        return PlayerProfile.SelectedCharacter.ToString().ToUpper();
+    }
+
+    // Ventana propia de personaje con los puntos del perfil.
+    private void DrawCharacter()
+    {
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width - margin * 2f;
+        float y = UiScale.Height * 0.10f;
+
+        GUI.Label(new Rect(margin, y, width, 42f),
+            "PERSONAJE", TextStyle(36, Color.white, true));
+        y += 56f;
+        GUI.Label(new Rect(margin, y, width, 28f),
+            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
+            TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
+        y += 48f;
+
+        float cardWidth = (width - 36f) / 3f;
+        float cardHeight = UiScale.Height * 0.42f;
+        DrawCharacterCard(CharacterType.Soldado, margin, y, cardWidth, cardHeight);
+        DrawCharacterCard(CharacterType.Explorador, margin + cardWidth + 18f, y, cardWidth, cardHeight);
+        DrawCharacterCard(CharacterType.Tanque, margin + (cardWidth + 18f) * 2f, y, cardWidth, cardHeight);
+        y += cardHeight + 24f;
+
+        if (GUI.Button(new Rect(margin, y, width, 60f), "VOLVER A OLEADAS"))
+        {
+            screen = Screen.Waves;
         }
     }
 

@@ -48,6 +48,11 @@ Música del menú: generada con Suno para este proyecto.
 Plan
 Terminar y pulir las oleadas con este mapa. 2. Más mapas de rondas. 3. Modo HISTORIA como apartado en el menú: mundo abierto grande con personas, misiones, zonas de zombies atacando gente, tiendas de armería y comida, comida y agua, inventario pequeño con objetos de valor para vender, zonas peligrosas, minimapa con zonas libres y de oleadas, ayudar/limpiar/defender por zona e historia principal por planear. 4. Más zombies/personajes realistas, personajes comprables con puntos del perfil, optimización, build y pulido final.
 Changelog
+2026-12-22: [PASO 49] Menú Oleadas reordenado: mapa Pueblo grande con imagen capturada del editor, dificultad en tarjetas a la derecha, Mapa 2/3 próximamente y selector de personaje en ventana propia.
+2026-12-22: [PASO 46-48] Herramienta de editor PrevisualizarMapa: ver el mapa sin Play y capturar su imagen para la tarjeta Pueblo (Assets/Resources/Mapas/pueblo.png); no entra al juego.
+2026-12-22: [PASO 44-45] Brazos en primera persona con manga y manos, animaciones procedurales de recarga, granada, curación y placa (los dos brazos suben al centro) y admirar el arma con F.
+2026-12-22: [PASO 42-43] Fix pose T en Bruto/Jefe y especiales: Animator del modelo activo y Avatar de respaldo con aviso si falta o es inválido.
+2026-12-21: [PASO 40-41] Tienda estilo catálogo con iconos de armas (Assets/Resources/Iconos), códigos y precios; fix warning CS0414 del login.
 2026-12-21: [PASO 39] Cámara exclusiva del arma en primera persona: ya no traspasa casas, helicóptero ni paredes.
 2026-12-21: [PASO 35-38] Sin barra de vida en zombies: números de daño rojos flotantes (cabeza más grandes) y puntos de baja amarillos al centro tipo arcade; pausa en tarjetas igual que el menú principal; sesión activa al volver al menú desde pausa o muerte, login solo al abrir el juego; destello de explosión sin error al cambiar de escena.
 2026-12-21: [PASO 31-34] Login local con usuario y contraseña (hash SHA256, Windows y navegador), Crear usuario / Ingresar según exista cuenta, carga de sesión y barra de usuario con puntos del perfil y dinero de historia; pausa y fin de juego con estilo del menú.
