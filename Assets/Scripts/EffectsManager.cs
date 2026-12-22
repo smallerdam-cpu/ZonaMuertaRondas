@@ -90,7 +90,27 @@ public class EffectsManager : MonoBehaviour
     // Sangre al herir o matar un zombie normal.
     public void Blood(Vector3 position, int count)
     {
-        Burst(position, new Color(0.55f, 0.02f, 0.02f), count, 3.5f);
+        // Gotas oscuras con textura de salpicadura irregular.
+        ParticleSystem particles = NextSystem();
+        particles.transform.position = position;
+        ParticleSystem.MainModule main = particles.main;
+        main.startColor = new Color(0.42f, 0.01f, 0.01f, 0.95f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.2f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.2f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.85f);
+        main.gravityModifier = 1.6f;
+        SetBloodTexture(particles);
+        particles.Emit(count);
+    }
+
+    // Aplica la textura de sangre si existe; si no, la suave.
+    private void SetBloodTexture(ParticleSystem particles)
+    {
+        ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
+        Material material = CreateParticleMaterial();
+        Texture2D blood = Resources.Load<Texture2D>("Efectos/sangre");
+        if (blood != null) material.mainTexture = blood;
+        renderer.material = material;
     }
 
     // Liquido radioactivo verde del Escupidor y el Explosivo.
@@ -192,10 +212,12 @@ public class EffectsManager : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < 0.28f)
         {
+            // Si cambio la escena, la luz ya no existe: salir sin error.
+            if (flash == null || holder == null) yield break;
             elapsed += Time.deltaTime;
             flash.intensity = 6f * scale * Mathf.Clamp01(1f - elapsed / 0.28f);
             yield return null;
         }
-        Destroy(holder);
+        if (holder != null) Destroy(holder);
     }
 }

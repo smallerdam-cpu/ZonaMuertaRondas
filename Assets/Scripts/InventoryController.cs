@@ -124,18 +124,44 @@ public class InventoryController : MonoBehaviour
         grenades--;
         if (AudioManager.Instance != null) AudioManager.Instance.Reload();
 
-        GameObject grenade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        grenade.name = "Granada";
-        grenade.transform.localScale = Vector3.one * 0.16f;
+        // Granada de verdad: cuerpo ovalado, tapa, palanca y anilla.
+        GameObject grenade = new GameObject("Granada");
         grenade.transform.position = Camera.main.transform.position
             + Camera.main.transform.forward * 0.6f;
-        Renderer grenadeRenderer = grenade.GetComponent<Renderer>();
-        if (grenadeRenderer != null)
-        {
-            Material material = new Material(Shader.Find("Standard"));
-            material.color = new Color(0.15f, 0.3f, 0.12f);
-            grenadeRenderer.sharedMaterial = material;
-        }
+        SphereCollider grenadeCollider = grenade.AddComponent<SphereCollider>();
+        grenadeCollider.radius = 0.09f;
+
+        Material bodyMaterial = new Material(Shader.Find("Standard"));
+        bodyMaterial.color = new Color(0.16f, 0.28f, 0.13f);
+        bodyMaterial.SetFloat("_Glossiness", 0.15f);
+        Material metalMaterial = new Material(Shader.Find("Standard"));
+        metalMaterial.color = new Color(0.35f, 0.36f, 0.38f);
+        metalMaterial.SetFloat("_Metallic", 0.7f);
+        metalMaterial.SetFloat("_Glossiness", 0.35f);
+
+        GameObject bodyPart = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        bodyPart.name = "CuerpoGranada";
+        bodyPart.transform.SetParent(grenade.transform);
+        bodyPart.transform.localScale = new Vector3(0.15f, 0.19f, 0.15f);
+        Destroy(bodyPart.GetComponent<Collider>());
+        bodyPart.GetComponent<Renderer>().sharedMaterial = bodyMaterial;
+
+        GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        cap.name = "TapaGranada";
+        cap.transform.SetParent(grenade.transform);
+        cap.transform.localPosition = new Vector3(0f, 0.11f, 0f);
+        cap.transform.localScale = new Vector3(0.07f, 0.045f, 0.07f);
+        Destroy(cap.GetComponent<Collider>());
+        cap.GetComponent<Renderer>().sharedMaterial = metalMaterial;
+
+        GameObject lever = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        lever.name = "PalancaGranada";
+        lever.transform.SetParent(grenade.transform);
+        lever.transform.localPosition = new Vector3(0.055f, 0.06f, 0f);
+        lever.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        lever.transform.localScale = new Vector3(0.025f, 0.17f, 0.05f);
+        Destroy(lever.GetComponent<Collider>());
+        lever.GetComponent<Renderer>().sharedMaterial = metalMaterial;
 
         Rigidbody body = grenade.AddComponent<Rigidbody>();
         body.velocity = Camera.main.transform.forward * 13f + Vector3.up * 3.5f;

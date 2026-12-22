@@ -119,6 +119,7 @@ public class EconomyManager : MonoBehaviour
         int earnedPoints = Mathf.RoundToInt(pointsReward * multiplier);
         points += earnedPoints;
         PlayerProfile.AddProfilePoints(earnedPoints);
+        DamagePopups.ShowPoints(earnedPoints);
     }
 
     // Bono por completar la ronda.

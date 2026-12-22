@@ -195,6 +195,19 @@ public class ZombiePool : MonoBehaviour
         animator.avatar = avatar;
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+        // Acabado mate: sin brillo pulido en los modelos.
+        foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+        {
+            foreach (Material material in renderer.materials)
+            {
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", 0f);
+                if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+                if (material.HasProperty("_SpecularHighlights"))
+                    material.SetFloat("_SpecularHighlights", 0f);
+                material.DisableKeyword("_SPECULARHIGHLIGHTS_ON");
+            }
+        }
         return model;
     }
 

@@ -1,17 +1,41 @@
 using System.Collections;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Menu principal del juego en la escena Menu.
-// Jugar, ajustes de volumen y sensibilidad, controles y salir.
-// Va en un GameObject vacio llamado "MenuPrincipal".
+// Menu principal estilo tarjetas oscuras con acento rojo.
+// Modo Historia (proximamente) y Oleadas con su propio menu:
+// dificultad, mapa, personaje e iniciar. Va en "MenuPrincipal".
 public class MainMenuController : MonoBehaviour
 {
-    private bool showSettings; // True si se ven los ajustes.
-    private bool showControls; // True si se ven los controles.
-    private bool showCharacters; // True si se elige personaje.
+    private enum Screen { Login, Main, Waves, Settings, Controls, ProfileShop }
+
+    private Screen screen = Screen.Login; // Pantalla actual del menu.
     private bool isLoading; // True mientras carga la partida.
     private float loadProgress; // Progreso real de carga 0 a 1.
+    private Texture2D cardTexture; // Fondo solido de tarjeta.
+    private Texture2D accentTexture;
+    private string loginUser = ""; // Usuario escrito en el login.
+    private string loginPassword = ""; // Contrasena escrita en el login.
+    private string loginMessage = ""; // Aviso del login.
+    private bool sessionLoading; // Cargando tras iniciar sesion.
+    private float sessionProgress;
+    private bool loginCreateMode; // True: crear usuario, False: ingresar.
+    private bool loginModeSet;
+    private static bool sessionActive; // Sesion viva en esta ejecucion del juego.
+    private static bool appStarted; // True tras el primer arranque del juego. // Modo inicial ya elegido segun cuenta. // Progreso de esa carga. // Fondo solido de acento rojo.
+
+    // Dificultad guardada: 0 Facil, 1 Normal, 2 Pesadilla.
+    private int Difficulty
+    {
+        get { return PlayerPrefs.GetInt("ZonaMuerta_Dificultad", 1); }
+        set
+        {
+            PlayerPrefs.SetInt("ZonaMuerta_Dificultad", value);
+            PlayerPrefs.Save();
+        }
+    }
 
     // Prepara fondo oscuro, cursor libre y volumen guardado.
     private void Awake()
@@ -25,272 +49,325 @@ public class MainMenuController : MonoBehaviour
         if (mainCamera != null)
         {
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
-            mainCamera.backgroundColor = new Color(0.05f, 0.07f, 0.06f);
+            mainCamera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
         }
+
+        appStarted = true;
+
+        // Si ya inicio sesion y vuelve del juego (pausa o muerte),
+        // directo al menu principal, sin pedir login otra vez.
+        if (sessionActive || PlayerPrefs.GetInt("ZonaMuerta_SesionActiva", 0) == 1)
+        {
+            sessionActive = true;
+            screen = Screen.Main;
+        }
+
+        cardTexture = SolidTexture(new Color(0.09f, 0.09f, 0.11f));
+        accentTexture = SolidTexture(new Color(0.45f, 0.08f, 0.1f));
     }
 
-    // Dibuja titulo, botones y paneles del menu.
+    // Textura de un solo color para fondos de tarjeta y boton.
+    private Texture2D SolidTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
+    }
+
+    // Al abrir el juego desde cero la sesion nace cerrada: pide login.
+    // Volver del juego al menu no pasa por aqui, la sesion sigue activa.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ResetSessionOnAppStart()
+    {
+        sessionActive = false;
+        PlayerPrefs.SetInt("ZonaMuerta_SesionActiva", 0);
+        PlayerPrefs.Save();
+    }
+
+    // Dibuja la pantalla actual del menu.
     private void OnGUI()
     {
         UiScale.Apply();
-        GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 54;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.alignment = TextAnchor.MiddleCenter;
-        titleStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
 
-        GUI.Label(
-            new Rect(0f, UiScale.Height * 0.12f, UiScale.Width, 70f),
-            "ZONA MUERTA: RONDAS",
-            titleStyle);
+        if (isLoading) { DrawLoading(); return; }
+        if (sessionLoading) { DrawSessionLoading(); return; }
 
-        GUIStyle subtitleStyle = new GUIStyle(GUI.skin.label);
-        subtitleStyle.fontSize = 19;
-        subtitleStyle.alignment = TextAnchor.MiddleCenter;
-        subtitleStyle.normal.textColor = Color.white;
-
-        GUI.Label(
-            new Rect(0f, UiScale.Height * 0.12f + 72f, UiScale.Width, 30f),
-            "Sobrevive a la horda. Compra en la maquina. Aguanta al Jefe.",
-            subtitleStyle);
-
-        float buttonWidth = 320f;
-        float buttonHeight = 52f;
-        float x = (UiScale.Width - buttonWidth) * 0.5f;
-        float y = UiScale.Height * 0.36f;
-        float gap = 14f;
-
-        if (isLoading)
+        switch (screen)
         {
-            DrawLoading();
-            return;
+            case Screen.Login: DrawLogin(); break;
+            case Screen.Waves: DrawWaves(); break;
+            case Screen.Settings: DrawSettings(); break;
+            case Screen.Controls: DrawControls(); break;
+            case Screen.ProfileShop: DrawProfileShop(); break;
+            default: DrawMain(); break;
+        }
+    }
+
+    // Estilo de texto reutilizable del menu.
+    private GUIStyle TextStyle(int size, Color color, bool bold)
+    {
+        GUIStyle style = new GUIStyle(GUI.skin.label);
+        style.fontSize = size;
+        style.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+        style.normal.textColor = color;
+        return style;
+    }
+
+    // Tarjeta clicable estilo imagen: etiqueta arriba, titulo y subtitulo abajo.
+    private bool DrawCard(Rect rect, string tag, string title, string subtitle, bool accent)
+    {
+        GUIStyle cardStyle = new GUIStyle(GUI.skin.button);
+        cardStyle.normal.background = accent ? accentTexture : cardTexture;
+        cardStyle.hover.background = accentTexture;
+        cardStyle.active.background = accentTexture;
+
+        bool clicked = GUI.Button(rect, "", cardStyle);
+
+        // En tarjetas bajas el titulo va bajo la etiqueta; en altas, abajo.
+        float titleY = rect.height < 140f ? rect.y + 34f : rect.y + rect.height - 74f;
+        GUI.Label(new Rect(rect.x + 18f, rect.y + 12f, rect.width - 36f, 22f),
+            tag, TextStyle(14, new Color(1f, 0.75f, 0.75f), true));
+        GUI.Label(new Rect(rect.x + 18f, titleY, rect.width - 36f, 36f),
+            title, TextStyle(rect.height < 140f ? 25 : 30, Color.white, true));
+        GUI.Label(new Rect(rect.x + 18f, titleY + 36f, rect.width - 36f, 26f),
+            subtitle, TextStyle(15, new Color(0.75f, 0.75f, 0.8f), false));
+
+        return clicked;
+    }
+
+    // Menu principal: Historia y Oleadas grandes, tres tarjetas abajo.
+    private void DrawMain()
+    {
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width - margin * 2f;
+        float gap = 18f;
+        float cardWidth = (width - gap) * 0.5f;
+        float topY = UiScale.Height * 0.10f;
+        float bigHeight = UiScale.Height * 0.46f;
+
+        GUI.Label(new Rect(margin, topY - 52f, width * 0.4f, 40f),
+            "ZONA MUERTA", TextStyle(34, Color.white, true));
+
+        // Barra de usuario: nombre, puntos del perfil y dinero de historia.
+        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
+        int storyMoney = PlayerPrefs.GetInt("ZonaMuerta_DineroHistoria", 0);
+        GUIStyle userStyle = TextStyle(19, Color.white, true);
+        userStyle.alignment = TextAnchor.MiddleRight;
+        GUI.Label(new Rect(margin + width * 0.4f, topY - 48f, width * 0.6f, 32f),
+            user + "    Puntos: " + PlayerProfile.ProfilePoints +
+            "    Historia: $" + storyMoney, userStyle);
+
+        // Historia: mundo abierto no lineal, todavia no disponible.
+        DrawCard(new Rect(margin, topY, cardWidth, bigHeight),
+            "PROXIMAMENTE", "Modo Historia",
+            "Mundo abierto - Crear y cargar partida", true);
+
+        if (DrawCard(new Rect(margin + cardWidth + gap, topY, cardWidth, bigHeight),
+            "SUPERVIVENCIA", "Oleadas",
+            "Sobrevive la noche - Jefe cada 5 rondas", false))
+        {
+            screen = Screen.Waves;
         }
 
-        if (showCharacters)
+        float smallY = topY + bigHeight + gap;
+        float smallHeight = UiScale.Height * 0.24f;
+        float smallWidth = (width - gap * 2f) / 3f;
+
+        if (DrawCard(new Rect(margin, smallY, smallWidth, smallHeight),
+            "", "Configuracion", "Volumen y sensibilidad", false))
         {
-            DrawCharacters();
-            return;
+            screen = Screen.Settings;
         }
 
-        if (showSettings)
+        if (DrawCard(new Rect(margin + smallWidth + gap, smallY, smallWidth, smallHeight),
+            "NUEVO", "Tienda", "Personajes del perfil", false))
         {
-            DrawSettings(x, y, buttonWidth);
-            return;
+            screen = Screen.ProfileShop;
         }
 
-        if (showControls)
-        {
-            DrawControls(x, y, buttonWidth);
-            return;
-        }
-
-        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "JUGAR"))
-        {
-            showCharacters = true;
-        }
-        y += buttonHeight + gap;
-
-        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "AJUSTES"))
-        {
-            showSettings = true;
-        }
-        y += buttonHeight + gap;
-
-        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "CONTROLES"))
-        {
-            showControls = true;
-        }
-        y += buttonHeight + gap;
-
-        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "SALIR"))
+        if (DrawCard(new Rect(margin + (smallWidth + gap) * 2f, smallY, smallWidth, smallHeight),
+            "", "Salir", "Cerrar el juego", false))
         {
             Application.Quit();
         }
     }
 
-    // Pantalla de elegir personaje con los 3 base y puntos del perfil.
-    private void DrawCharacters()
+    // Menu de Oleadas: dificultad, mapa, personaje e iniciar.
+    private void DrawWaves()
     {
-        GUIStyle headingStyle = new GUIStyle(GUI.skin.label);
-        headingStyle.fontSize = 34;
-        headingStyle.fontStyle = FontStyle.Bold;
-        headingStyle.alignment = TextAnchor.MiddleCenter;
-        headingStyle.normal.textColor = Color.white;
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width - margin * 2f;
+        float y = UiScale.Height * 0.07f;
 
-        GUI.Label(new Rect(0f, UiScale.Height * 0.30f, UiScale.Width, 44f),
-            "ELIGE TU PERSONAJE", headingStyle);
+        GUI.Label(new Rect(margin, y, width, 42f),
+            "OLEADAS", TextStyle(36, Color.white, true));
+        y += 56f;
 
-        GUIStyle pointsStyle = new GUIStyle(GUI.skin.label);
-        pointsStyle.fontSize = 19;
-        pointsStyle.alignment = TextAnchor.MiddleCenter;
-        pointsStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
+        // Dificultad.
+        GUI.Label(new Rect(margin, y, width, 28f),
+            "Dificultad", TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
+        y += 34f;
 
-        GUI.Label(new Rect(0f, UiScale.Height * 0.30f + 48f, UiScale.Width, 28f),
-            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints +
-            "   (pronto: mas personajes comprables aqui)",
-            pointsStyle);
+        string[] difficulties = { "Facil", "Normal", "Pesadilla" };
+        float diffWidth = (width - 36f) / 3f;
+        for (int i = 0; i < difficulties.Length; i++)
+        {
+            Rect rect = new Rect(margin + i * (diffWidth + 18f), y, diffWidth, 96f);
+            if (DrawCard(rect, Difficulty == i ? "ELEGIDA" : "", difficulties[i],
+                i == 0 ? "Menos zombies y vida" : i == 2 ? "Mas zombies, vida y especiales" : "La experiencia base",
+                Difficulty == i))
+            {
+                Difficulty = i;
+            }
+        }
+        y += 112f;
 
-        float cardWidth = 260f;
-        float cardHeight = 190f;
-        float gap = 24f;
-        float totalWidth = cardWidth * 3f + gap * 2f;
-        float x = (UiScale.Width - totalWidth) * 0.5f;
-        float y = UiScale.Height * 0.30f + 96f;
+        // Mapa: uno jugable, los demas proximamente.
+        GUI.Label(new Rect(margin, y, width, 28f),
+            "Mapa", TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
+        y += 34f;
 
-        DrawCharacterCard(CharacterType.Soldado, x, y, cardWidth, cardHeight);
-        DrawCharacterCard(CharacterType.Explorador, x + cardWidth + gap, y, cardWidth, cardHeight);
-        DrawCharacterCard(CharacterType.Tanque, x + (cardWidth + gap) * 2f, y, cardWidth, cardHeight);
+        DrawCard(new Rect(margin, y, diffWidth, 96f),
+            "ELEGIDO", "Pueblo", "Avenida, callejones y edificios", true);
+        DrawCard(new Rect(margin + diffWidth + 18f, y, diffWidth, 96f),
+            "PROXIMAMENTE", "Mapa 2", "En construccion", false);
+        DrawCard(new Rect(margin + (diffWidth + 18f) * 2f, y, diffWidth, 96f),
+            "PROXIMAMENTE", "Mapa 3", "En construccion", false);
+        y += 112f;
 
-        float buttonWidth = 320f;
-        float buttonX = (UiScale.Width - buttonWidth) * 0.5f;
-        float buttonY = y + cardHeight + 28f;
+        // Personaje.
+        GUI.Label(new Rect(margin, y, width, 28f),
+            "Personaje   -   Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
+            TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
+        y += 34f;
 
-        CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
-        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, 54f),
-            "CREAR PARTIDA CON " + selected.DisplayName))
+        DrawCharacterCard(CharacterType.Soldado, margin, y, diffWidth, 118f);
+        DrawCharacterCard(CharacterType.Explorador, margin + diffWidth + 18f, y, diffWidth, 118f);
+        DrawCharacterCard(CharacterType.Tanque, margin + (diffWidth + 18f) * 2f, y, diffWidth, 118f);
+        y += 136f;
+
+        // Iniciar y volver.
+        float buttonWidth = (width - 18f) * 0.66f;
+        GUIStyle startStyle = new GUIStyle(GUI.skin.button);
+        startStyle.fontSize = 26;
+        startStyle.fontStyle = FontStyle.Bold;
+        startStyle.normal.background = accentTexture;
+        startStyle.hover.background = accentTexture;
+        startStyle.normal.textColor = Color.white;
+
+        if (GUI.Button(new Rect(margin, y, buttonWidth, 60f), "INICIAR OLEADAS", startStyle))
         {
             StartCoroutine(LoadGameRoutine());
         }
-        buttonY += 68f;
 
-        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, 46f), "VOLVER"))
+        if (GUI.Button(new Rect(margin + buttonWidth + 18f, y, width - buttonWidth - 18f, 60f), "VOLVER"))
         {
-            showCharacters = false;
+            screen = Screen.Main;
         }
     }
 
-    // Tarjeta de un personaje: nombre, descripcion y seleccion.
-    private void DrawCharacterCard(
-        CharacterType type, float x, float y, float width, float height)
+    // Tarjeta de personaje dentro del menu de Oleadas.
+    private void DrawCharacterCard(CharacterType type, float x, float y, float width, float height)
     {
         CharacterStats stats = PlayerProfile.GetStats(type);
         bool isSelected = PlayerProfile.SelectedCharacter == type;
 
-        GUI.Box(new Rect(x, y, width, height), "");
-
-        GUIStyle nameStyle = new GUIStyle(GUI.skin.label);
-        nameStyle.fontSize = 26;
-        nameStyle.fontStyle = FontStyle.Bold;
-        nameStyle.alignment = TextAnchor.MiddleCenter;
-        nameStyle.normal.textColor = stats.Color;
-
-        GUI.Label(new Rect(x, y + 14f, width, 36f), stats.DisplayName, nameStyle);
-
-        GUIStyle descriptionStyle = new GUIStyle(GUI.skin.label);
-        descriptionStyle.fontSize = 17;
-        descriptionStyle.alignment = TextAnchor.MiddleCenter;
-        descriptionStyle.normal.textColor = Color.white;
-
-        GUI.Label(new Rect(x + 12f, y + 58f, width - 24f, 76f),
-            stats.Description, descriptionStyle);
-
-        string buttonText = isSelected ? "SELECCIONADO" : "ELEGIR";
-        if (GUI.Button(new Rect(x + 30f, y + height - 52f, width - 60f, 40f), buttonText))
+        if (DrawCard(new Rect(x, y, width, height),
+            isSelected ? "ELEGIDO" : "", stats.DisplayName, stats.Description, isSelected))
         {
             PlayerProfile.SelectedCharacter = type;
         }
     }
 
-    // Carga la escena Juego de verdad con barra de progreso real.
-    // Entre mas materiales y assets tenga el juego, mas tardara aqui.
-    private IEnumerator LoadGameRoutine()
+    // Tienda del perfil: base lista, personajes comprables proximamente.
+    private void DrawProfileShop()
     {
-        isLoading = true;
-        loadProgress = 0f;
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width - margin * 2f;
+        float y = UiScale.Height * 0.12f;
 
-        AsyncOperation operation = SceneManager.LoadSceneAsync("Juego");
-        operation.allowSceneActivation = false;
+        GUI.Label(new Rect(margin, y, width, 42f),
+            "TIENDA DEL PERFIL", TextStyle(36, Color.white, true));
+        y += 60f;
 
-        while (operation.progress < 0.9f)
+        GUI.Label(new Rect(margin, y, width, 30f),
+            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
+            TextStyle(22, new Color(1f, 0.85f, 0.4f), true));
+        y += 54f;
+
+        DrawCard(new Rect(margin, y, width * 0.48f, 150f),
+            "PROXIMAMENTE", "Nuevos personajes",
+            "Se compraran con puntos del perfil", true);
+        DrawCard(new Rect(margin + width * 0.52f, y, width * 0.48f, 150f),
+            "PROXIMAMENTE", "Aspectos",
+            "Ropa y colores para tus personajes", false);
+        y += 180f;
+
+        if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
         {
-            loadProgress = operation.progress / 0.9f;
-            yield return null;
+            screen = Screen.Main;
         }
-
-        loadProgress = 1f;
-        yield return new WaitForSeconds(0.4f);
-        operation.allowSceneActivation = true;
     }
 
-    // Pantalla de cargando con barra y porcentaje.
-    private void DrawLoading()
+    // Configuracion: volumen, sensibilidad y controles.
+    private void DrawSettings()
     {
-        GUIStyle headingStyle = new GUIStyle(GUI.skin.label);
-        headingStyle.fontSize = 40;
-        headingStyle.fontStyle = FontStyle.Bold;
-        headingStyle.alignment = TextAnchor.MiddleCenter;
-        headingStyle.normal.textColor = new Color(0.55f, 0.95f, 0.45f);
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width * 0.5f;
+        float y = UiScale.Height * 0.14f;
 
-        GUI.Label(new Rect(0f, UiScale.Height * 0.38f, UiScale.Width, 54f),
-            "CARGANDO PARTIDA", headingStyle);
+        GUI.Label(new Rect(margin, y, width, 42f),
+            "CONFIGURACION", TextStyle(36, Color.white, true));
+        y += 70f;
 
-        CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
-        GUIStyle infoStyle = new GUIStyle(GUI.skin.label);
-        infoStyle.fontSize = 20;
-        infoStyle.alignment = TextAnchor.MiddleCenter;
-        infoStyle.normal.textColor = Color.white;
-
-        GUI.Label(new Rect(0f, UiScale.Height * 0.38f + 62f, UiScale.Width, 30f),
-            "Personaje: " + selected.DisplayName + "   Preparando mapa y horda...",
-            infoStyle);
-
-        float barWidth = 520f;
-        float barHeight = 28f;
-        float x = (UiScale.Width - barWidth) * 0.5f;
-        float y = UiScale.Height * 0.38f + 112f;
-
-        GUI.Box(new Rect(x, y, barWidth, barHeight), "");
-        GUI.Box(new Rect(x + 3f, y + 3f, (barWidth - 6f) * loadProgress, barHeight - 6f), "");
-
-        GUI.Label(new Rect(0f, y + barHeight + 12f, UiScale.Width, 30f),
-            Mathf.RoundToInt(loadProgress * 100f) + "%", infoStyle);
-    }
-
-    // Panel de volumen y sensibilidad con sliders.
-    private void DrawSettings(float x, float y, float width)
-    {
-        GUIStyle labelStyle = new GUIStyle(GUI.skin.label);
-        labelStyle.fontSize = 20;
-        labelStyle.normal.textColor = Color.white;
-
-        GUI.Label(new Rect(x, y, width, 28f),
+        GUI.Label(new Rect(margin, y, width, 28f),
             "Volumen: " + Mathf.RoundToInt(GameSettings.Volume * 100f) + "%",
-            labelStyle);
-        y += 34f;
+            TextStyle(20, Color.white, false));
+        y += 36f;
 
         float newVolume = GUI.HorizontalSlider(
-            new Rect(x, y, width, 24f), GameSettings.Volume, 0f, 1f);
+            new Rect(margin, y, width, 24f), GameSettings.Volume, 0f, 1f);
         if (!Mathf.Approximately(newVolume, GameSettings.Volume))
         {
             GameSettings.Volume = newVolume;
         }
-        y += 48f;
+        y += 54f;
 
-        GUI.Label(new Rect(x, y, width, 28f),
+        GUI.Label(new Rect(margin, y, width, 28f),
             "Sensibilidad: " + GameSettings.Sensitivity.ToString("0.0"),
-            labelStyle);
-        y += 34f;
+            TextStyle(20, Color.white, false));
+        y += 36f;
 
         float newSensitivity = GUI.HorizontalSlider(
-            new Rect(x, y, width, 24f), GameSettings.Sensitivity, 0.5f, 5f);
+            new Rect(margin, y, width, 24f), GameSettings.Sensitivity, 0.5f, 5f);
         if (!Mathf.Approximately(newSensitivity, GameSettings.Sensitivity))
         {
             GameSettings.Sensitivity = newSensitivity;
         }
-        y += 64f;
+        y += 70f;
 
-        if (GUI.Button(new Rect(x, y, width, 52f), "VOLVER"))
+        if (GUI.Button(new Rect(margin, y, 260f, 52f), "CONTROLES"))
         {
-            showSettings = false;
+            screen = Screen.Controls;
+        }
+        y += 68f;
+
+        if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
+        {
+            screen = Screen.Main;
         }
     }
 
-    // Panel con la lista de controles.
-    private void DrawControls(float x, float y, float width)
+    // Lista de controles.
+    private void DrawControls()
     {
-        GUIStyle labelStyle = new GUIStyle(GUI.skin.label);
-        labelStyle.fontSize = 19;
-        labelStyle.normal.textColor = Color.white;
+        float margin = UiScale.Width * 0.06f;
+        float y = UiScale.Height * 0.14f;
+
+        GUI.Label(new Rect(margin, y, 600f, 42f),
+            "CONTROLES", TextStyle(36, Color.white, true));
+        y += 64f;
 
         string controls =
             "WASD / Flechas - Moverse\n" +
@@ -298,19 +375,284 @@ public class MainMenuController : MonoBehaviour
             "Shift - Correr\n" +
             "Ctrl o C - Agacharse\n" +
             "Espacio - Saltar\n" +
-            "Clic izquierdo - Disparar\n" +
+            "Clic izquierdo - Disparar / usar consumible\n" +
             "Clic derecho - Apuntar\n" +
             "R - Recargar\n" +
-            "1 / 2 - Cambiar de arma\n" +
+            "1-5 o ruedita - Barra de espacios\n" +
             "E o B - Maquina expendedora\n" +
             "Esc o P - Pausa";
 
-        GUI.Label(new Rect(x - 40f, y, width + 80f, 300f), controls, labelStyle);
-        y += 310f;
+        GUI.Label(new Rect(margin, y, 700f, 330f), controls, TextStyle(20, Color.white, false));
+        y += 350f;
 
-        if (GUI.Button(new Rect(x, y, width, 52f), "VOLVER"))
+        if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
         {
-            showControls = false;
+            screen = Screen.Settings;
         }
+    }
+
+    // Carga la escena Juego con progreso real y minimo de pantalla.
+    private IEnumerator LoadGameRoutine()
+    {
+        isLoading = true;
+        loadProgress = 0f;
+        float startTime = Time.time;
+        float minimumTime = 2.8f; // Que se vea cargar, no de golpe.
+
+        AsyncOperation operation = SceneManager.LoadSceneAsync("Juego");
+        operation.allowSceneActivation = false;
+
+        while (operation.progress < 0.9f || Time.time - startTime < minimumTime)
+        {
+            float realProgress = Mathf.Clamp01(operation.progress / 0.9f);
+            float timeProgress = Mathf.Clamp01((Time.time - startTime) / minimumTime);
+            // Avance suave: el menor entre carga real y tiempo minimo.
+            float target = Mathf.Min(realProgress, timeProgress);
+            loadProgress = Mathf.MoveTowards(loadProgress, target, Time.deltaTime * 0.45f);
+            yield return null;
+        }
+
+        while (loadProgress < 1f)
+        {
+            loadProgress = Mathf.MoveTowards(loadProgress, 1f, Time.deltaTime * 0.8f);
+            yield return null;
+        }
+
+        yield return new WaitForSeconds(0.35f);
+        operation.allowSceneActivation = true;
+    }
+
+    // Pantalla de cargando centrada con barra, porcentaje y consejo.
+    private void DrawLoading()
+    {
+        float centerY = UiScale.Height * 0.5f;
+
+        GUIStyle headingStyle = TextStyle(42, Color.white, true);
+        headingStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(0f, centerY - 130f, UiScale.Width, 56f),
+            "CARGANDO PARTIDA", headingStyle);
+
+        CharacterStats selected = PlayerProfile.GetStats(PlayerProfile.SelectedCharacter);
+        string[] difficulties = { "Facil", "Normal", "Pesadilla" };
+        GUIStyle infoStyle = TextStyle(20, new Color(0.85f, 0.85f, 0.9f), false);
+        infoStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(0f, centerY - 68f, UiScale.Width, 30f),
+            "Oleadas - Pueblo - " + difficulties[Difficulty] + " - " + selected.DisplayName,
+            infoStyle);
+
+        float barWidth = Mathf.Min(560f, UiScale.Width * 0.7f);
+        float barHeight = 26f;
+        float x = (UiScale.Width - barWidth) * 0.5f;
+        float y = centerY - 20f;
+
+        GUIStyle barBack = new GUIStyle(GUI.skin.box);
+        barBack.normal.background = cardTexture;
+        GUI.Box(new Rect(x, y, barWidth, barHeight), "", barBack);
+
+        GUIStyle barFill = new GUIStyle(GUI.skin.box);
+        barFill.normal.background = accentTexture;
+        GUI.Box(new Rect(x + 3f, y + 3f, (barWidth - 6f) * loadProgress, barHeight - 6f),
+            "", barFill);
+
+        GUI.Label(new Rect(0f, y + barHeight + 14f, UiScale.Width, 30f),
+            Mathf.RoundToInt(loadProgress * 100f) + "%", infoStyle);
+
+        string[] tips =
+        {
+            "Consejo: la tienda aparece lejos cada ronda, sigue la flecha verde.",
+            "Consejo: los tambores rojos explotan en cadena, usalos con la horda cerca.",
+            "Consejo: el Jefe llega cada 5 rondas e invoca corredores.",
+            "Consejo: repara las barricadas desde la maquina expendedora."
+        };
+        int tipIndex = Mathf.FloorToInt(loadProgress * tips.Length) % tips.Length;
+        GUI.Label(new Rect(0f, y + barHeight + 58f, UiScale.Width, 30f),
+            tips[tipIndex], infoStyle);
+    }
+    // Pantalla de acceso: crear cuenta la primera vez, luego iniciar sesion.
+    // Se guarda local con PlayerPrefs: sirve en Windows y en navegador.
+    private void DrawLogin()
+    {
+        float width = Mathf.Min(440f, UiScale.Width * 0.8f);
+        float x = (UiScale.Width - width) * 0.5f;
+        float y = UiScale.Height * 0.22f;
+        bool hasAccount = PlayerPrefs.HasKey("ZonaMuerta_Usuario");
+        if (!loginModeSet)
+        {
+            // Con cuenta creada abre en Ingresar; sin cuenta, en Crear.
+            loginCreateMode = !hasAccount;
+            loginModeSet = true;
+        }
+
+        GUIStyle titleStyle = TextStyle(40, Color.white, true);
+        titleStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(x, y, width, 52f), "ZONA MUERTA", titleStyle);
+        y += 66f;
+
+        GUIStyle subStyle = TextStyle(19, new Color(0.8f, 0.8f, 0.85f), false);
+        subStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(x, y, width, 28f),
+            loginCreateMode ? "Crea tu usuario para empezar" : "Ingresa con tu cuenta",
+            subStyle);
+        y += 52f;
+
+        GUI.Label(new Rect(x, y, width, 26f), "Usuario", TextStyle(18, Color.white, true));
+        y += 30f;
+        loginUser = GUI.TextField(new Rect(x, y, width, 42f), loginUser, 24);
+        y += 58f;
+
+        GUI.Label(new Rect(x, y, width, 26f), "Contrasena", TextStyle(18, Color.white, true));
+        y += 30f;
+        loginPassword = GUI.PasswordField(new Rect(x, y, width, 42f), loginPassword, '*', 32);
+        y += 62f;
+
+        GUIStyle buttonStyle = new GUIStyle(GUI.skin.button);
+        buttonStyle.fontSize = 22;
+        buttonStyle.fontStyle = FontStyle.Bold;
+        buttonStyle.normal.background = accentTexture;
+        buttonStyle.hover.background = accentTexture;
+        buttonStyle.normal.textColor = Color.white;
+
+        string buttonText = loginCreateMode ? "CREAR USUARIO" : "INGRESAR";
+        if (GUI.Button(new Rect(x, y, width, 54f), buttonText, buttonStyle))
+        {
+            TryLogin(!loginCreateMode);
+        }
+        y += 66f;
+
+        // Abajo: cambiar entre crear usuario e ingresar.
+        GUIStyle tabStyle = new GUIStyle(GUI.skin.button);
+        tabStyle.fontSize = 17;
+        tabStyle.fontStyle = FontStyle.Bold;
+        tabStyle.normal.textColor = Color.white;
+        tabStyle.hover.textColor = Color.white;
+
+        float tabWidth = (width - 14f) * 0.5f;
+        tabStyle.normal.background = loginCreateMode ? accentTexture : cardTexture;
+        tabStyle.hover.background = accentTexture;
+        if (GUI.Button(new Rect(x, y, tabWidth, 44f), "Crear usuario", tabStyle))
+        {
+            loginCreateMode = true;
+            loginMessage = "";
+        }
+
+        tabStyle.normal.background = !loginCreateMode ? accentTexture : cardTexture;
+        if (GUI.Button(new Rect(x + tabWidth + 14f, y, tabWidth, 44f), "Ingresar", tabStyle))
+        {
+            loginCreateMode = false;
+            loginMessage = "";
+        }
+        y += 58f;
+
+        if (!string.IsNullOrEmpty(loginMessage))
+        {
+            GUIStyle messageStyle = TextStyle(17, new Color(1f, 0.6f, 0.55f), true);
+            messageStyle.alignment = TextAnchor.MiddleCenter;
+            GUI.Label(new Rect(x, y, width, 28f), loginMessage, messageStyle);
+        }
+    }
+
+    // Valida o crea la cuenta local y pasa a la carga de sesion.
+    private void TryLogin(bool hasAccount)
+    {
+        string user = loginUser.Trim();
+        if (user.Length < 3 || loginPassword.Length < 4)
+        {
+            loginMessage = "Usuario minimo 3 letras, contrasena minimo 4.";
+            return;
+        }
+
+        string hash = HashPassword(loginPassword);
+        if (!hasAccount && PlayerPrefs.HasKey("ZonaMuerta_Usuario"))
+        {
+            loginMessage = "Ya tienes una cuenta en este equipo, usa Ingresar.";
+            return;
+        }
+        if (hasAccount && !PlayerPrefs.HasKey("ZonaMuerta_Usuario"))
+        {
+            loginMessage = "Todavia no tienes cuenta, usa Crear usuario.";
+            return;
+        }
+        if (hasAccount)
+        {
+            string savedUser = PlayerPrefs.GetString("ZonaMuerta_Usuario", "");
+            string savedHash = PlayerPrefs.GetString("ZonaMuerta_ClaveHash", "");
+            if (user != savedUser || hash != savedHash)
+            {
+                loginMessage = "Usuario o contrasena incorrectos.";
+                return;
+            }
+        }
+        else
+        {
+            PlayerPrefs.SetString("ZonaMuerta_Usuario", user);
+            PlayerPrefs.SetString("ZonaMuerta_ClaveHash", hash);
+            PlayerPrefs.SetInt("ZonaMuerta_DineroHistoria", 0);
+            PlayerPrefs.Save();
+        }
+
+        loginPassword = "";
+        loginMessage = "";
+        StartCoroutine(SessionLoadingRoutine());
+    }
+
+    // Hash SHA256: la contrasena nunca se guarda en texto plano.
+    private string HashPassword(string password)
+    {
+        using (SHA256 sha = SHA256.Create())
+        {
+            byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password));
+            StringBuilder builder = new StringBuilder();
+            foreach (byte b in bytes) builder.Append(b.ToString("x2"));
+            return builder.ToString();
+        }
+    }
+
+    // Carga breve tras iniciar sesion antes del menu principal.
+    private IEnumerator SessionLoadingRoutine()
+    {
+        sessionLoading = true;
+        sessionProgress = 0f;
+        while (sessionProgress < 1f)
+        {
+            sessionProgress = Mathf.MoveTowards(
+                sessionProgress, 1f, Time.deltaTime * 0.55f);
+            yield return null;
+        }
+        sessionLoading = false;
+        sessionActive = true;
+        PlayerPrefs.SetInt("ZonaMuerta_SesionActiva", 1);
+        PlayerPrefs.Save();
+        screen = Screen.Main;
+    }
+
+    // Pantalla de carga de sesion centrada.
+    private void DrawSessionLoading()
+    {
+        float centerY = UiScale.Height * 0.5f;
+        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "");
+
+        GUIStyle headingStyle = TextStyle(36, Color.white, true);
+        headingStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(0f, centerY - 110f, UiScale.Width, 48f),
+            "Bienvenido, " + user, headingStyle);
+
+        float barWidth = Mathf.Min(520f, UiScale.Width * 0.7f);
+        float x = (UiScale.Width - barWidth) * 0.5f;
+        float y = centerY - 30f;
+
+        GUIStyle barBack = new GUIStyle(GUI.skin.box);
+        barBack.normal.background = cardTexture;
+        GUI.Box(new Rect(x, y, barWidth, 24f), "", barBack);
+
+        GUIStyle barFill = new GUIStyle(GUI.skin.box);
+        barFill.normal.background = accentTexture;
+        GUI.Box(new Rect(x + 3f, y + 3f, (barWidth - 6f) * sessionProgress, 18f),
+            "", barFill);
+
+        GUIStyle infoStyle = TextStyle(19, new Color(0.85f, 0.85f, 0.9f), false);
+        infoStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(0f, y + 40f, UiScale.Width, 28f),
+            "Cargando tu perfil... " + Mathf.RoundToInt(sessionProgress * 100f) + "%",
+            infoStyle);
     }
 }

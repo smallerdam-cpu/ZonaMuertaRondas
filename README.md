@@ -48,6 +48,14 @@ Música del menú: generada con Suno para este proyecto.
 Plan
 Terminar y pulir las oleadas con este mapa. 2. Más mapas de rondas. 3. Modo HISTORIA como apartado en el menú: mundo abierto grande con personas, misiones, zonas de zombies atacando gente, tiendas de armería y comida, comida y agua, inventario pequeño con objetos de valor para vender, zonas peligrosas, minimapa con zonas libres y de oleadas, ayudar/limpiar/defender por zona e historia principal por planear. 4. Más zombies/personajes realistas, personajes comprables con puntos del perfil, optimización, build y pulido final.
 Changelog
+2026-12-21: [PASO 39] Cámara exclusiva del arma en primera persona: ya no traspasa casas, helicóptero ni paredes.
+2026-12-21: [PASO 35-38] Sin barra de vida en zombies: números de daño rojos flotantes (cabeza más grandes) y puntos de baja amarillos al centro tipo arcade; pausa en tarjetas igual que el menú principal; sesión activa al volver al menú desde pausa o muerte, login solo al abrir el juego; destello de explosión sin error al cambiar de escena.
+2026-12-21: [PASO 31-34] Login local con usuario y contraseña (hash SHA256, Windows y navegador), Crear usuario / Ingresar según exista cuenta, carga de sesión y barra de usuario con puntos del perfil y dinero de historia; pausa y fin de juego con estilo del menú.
+2026-12-21: [PASO 30] Modelos mate sin brillo, niebla cerrada 8-42 m, tienda oscura estilo menú, granada ovalada con tapa y palanca, y textura de sangre para partículas.
+2026-12-21: [PASO 29] Gráficos con identidad: materiales mate sin especular, luna fría débil, niebla más cerrada, farolas suaves y viñeta cinematográfica.
+2026-12-21: [PASO 28] Pantalla de carga centrada con mínimo de 2.8 s, avance suave y consejos.
+2026-12-21: [PASO 26-27] Intro del helicóptero: sonido de choque, mirada que se desvanece, ojo que abre suave, jugador bloqueado ~3.6 s y después RONDA 1.
+2026-12-21: [PASO 25] Menú principal en tarjetas oscuras con acento rojo: Modo Historia próximamente (mundo abierto, crear/cargar), Oleadas con menú propio de dificultad Fácil/Normal/Pesadilla con efecto real, mapa Pueblo (Mapa 2 y 3 próximamente), personaje e iniciar; Configuración y Tienda del perfil.
 2026-12-21: [PASO 24] Optimización de sombras y luces: shadow distance 38 m, 2 luces por píxel y detalles sin proyectar sombra.
 2026-12-21: [PASO 23] Optimización del mapa: materiales/texturas compartidos con caché, static batching y estilos GUI cacheados.
 2026-12-21: [PASO 22] Mapa grande 76 x 76 m con avenida, callejones, 10 casas y 4 edificios de esquina; spawners y barricadas al nuevo perímetro; tienda lejos que se mueve cada ronda con flecha guía y distancia.

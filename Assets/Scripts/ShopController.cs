@@ -30,7 +30,10 @@ public class ShopController : MonoBehaviour
     private bool wasRestTime;
     private GUIStyle arrowStyle; // Estilos cacheados: OnGUI corre cada frame.
     private GUIStyle shopTextStyle;
-    private GUIStyle hintStyle; // Para mover la tienda al empezar el descanso.
+    private GUIStyle hintStyle;
+    private Texture2D shopWindowTexture;
+    private Texture2D shopButtonTexture;
+    private Texture2D shopAccentTexture; // Para mover la tienda al empezar el descanso.
 
     // True si la tienda esta abierta, para otros sistemas.
     public bool IsOpen
@@ -314,6 +317,14 @@ public class ShopController : MonoBehaviour
             "TIENDA  " + Mathf.RoundToInt(distance) + " m", textStyle);
     }
 
+    private Texture2D SolidTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
+    }
+
     // Aviso de uso y ventana de compra.
     private void OnGUI()
     {
@@ -347,7 +358,17 @@ public class ShopController : MonoBehaviour
             width,
             height);
 
-        GUI.Box(window, "");
+        if (shopWindowTexture == null)
+        {
+            shopWindowTexture = SolidTexture(new Color(0.07f, 0.07f, 0.09f, 0.97f));
+            shopButtonTexture = SolidTexture(new Color(0.13f, 0.13f, 0.16f));
+            shopAccentTexture = SolidTexture(new Color(0.5f, 0.09f, 0.11f));
+        }
+        GUIStyle windowStyle = new GUIStyle(GUI.skin.box);
+        windowStyle.normal.background = shopWindowTexture;
+        GUI.Box(window, "", windowStyle);
+        GUI.Box(new Rect(window.x, window.y, width, 6f), "",
+            new GUIStyle(GUI.skin.box) { normal = { background = shopAccentTexture } });
 
         GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
         titleStyle.fontSize = 26;
@@ -370,6 +391,16 @@ public class ShopController : MonoBehaviour
             new Rect(window.x, window.y + 54f, width, 28f),
             "Dinero: $" + money,
             moneyStyle);
+
+        GUIStyle shopButton = new GUIStyle(GUI.skin.button);
+        shopButton.fontSize = 18;
+        shopButton.fontStyle = FontStyle.Bold;
+        shopButton.normal.background = shopButtonTexture;
+        shopButton.hover.background = shopAccentTexture;
+        shopButton.active.background = shopAccentTexture;
+        shopButton.normal.textColor = Color.white;
+        shopButton.hover.textColor = Color.white;
+        GUI.skin.button = shopButton;
 
         float buttonX = window.x + 40f;
         float buttonWidth = width - 80f;

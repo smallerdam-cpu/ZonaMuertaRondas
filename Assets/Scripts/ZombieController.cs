@@ -83,7 +83,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         }
 
         CreateSpitProjectile();
-        CreateHealthBar();
+        // Sin barra de vida: el dano se ve con numeros flotantes.
     }
 
     // Crea la barra de vida flotante sobre la cabeza.
@@ -149,6 +149,8 @@ public class ZombieController : MonoBehaviour, IDamageable
     // Se muestra al recibir dano; el Jefe la trae siempre visible.
     private void UpdateHealthBar()
     {
+        return; // Barra de vida retirada.
+        #pragma warning disable CS0162
         if (healthBarRoot == null)
         {
             return;

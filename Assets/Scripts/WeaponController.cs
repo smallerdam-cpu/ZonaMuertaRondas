@@ -288,7 +288,7 @@ public class WeaponController : MonoBehaviour
                 ray,
                 hitBuffer,
                 currentWeapon.Stats.Range,
-                Physics.AllLayers,
+                Physics.AllLayers & ~(1 << 31), // Sin la capa del arma en pantalla.
                 QueryTriggerInteraction.Ignore);
 
             RaycastHit? closestHit = FindClosestValidHit(hitCount);
@@ -370,6 +370,7 @@ public class WeaponController : MonoBehaviour
                           hit.collider.name.Contains("Head");
         float damage = currentWeapon.Stats.Damage * (isHeadshot ? 2f : 1f);
         damageable.TakeDamage(damage, hit.point, isHeadshot);
+        DamagePopups.ShowDamage(hit.point, damage, isHeadshot);
     }
 
     // Inicia recarga si hace falta y hay municion de reserva.
@@ -418,6 +419,24 @@ public class WeaponController : MonoBehaviour
             return;
         }
 
+        // Camara exclusiva del arma: se dibuja encima del mundo,
+        // asi el arma nunca traspasa casas, helicoptero ni paredes.
+        if (playerCamera != null)
+        {
+            playerCamera.cullingMask &= ~(1 << 31);
+            GameObject weaponCameraObject = new GameObject("CamaraArma");
+            weaponCameraObject.transform.SetParent(cameraTransform);
+            weaponCameraObject.transform.localPosition = Vector3.zero;
+            weaponCameraObject.transform.localRotation = Quaternion.identity;
+            Camera weaponCamera = weaponCameraObject.AddComponent<Camera>();
+            weaponCamera.cullingMask = 1 << 31;
+            weaponCamera.clearFlags = CameraClearFlags.Depth;
+            weaponCamera.depth = playerCamera.depth + 1;
+            weaponCamera.fieldOfView = 60f;
+            weaponCamera.nearClipPlane = 0.01f;
+            weaponCamera.farClipPlane = 10f;
+        }
+
         GameObject viewModelObject = new GameObject("ArmaVista");
         viewModel = viewModelObject.transform;
         viewModel.SetParent(cameraTransform);
@@ -453,7 +472,7 @@ public class WeaponController : MonoBehaviour
         // gira el canon hacia el frente de la camara.
         model.transform.localRotation = Quaternion.Euler(-90f, 90f, 0f);
         model.transform.localScale = Vector3.one * 140f;
-        SetLayerRecursive(model, LayerMask.NameToLayer("Ignore Raycast"));
+        SetLayerRecursive(model, 31); // Capa exclusiva de la camara del arma.
         model.SetActive(false);
         viewModels[type] = model;
     }
@@ -483,7 +502,7 @@ public class WeaponController : MonoBehaviour
         GameObject flash = new GameObject("Destello");
         flash.transform.SetParent(viewModel);
         flash.transform.localPosition = new Vector3(0f, 0.05f, 0.5f);
-        flash.layer = LayerMask.NameToLayer("Ignore Raycast");
+        flash.layer = 31;
 
         Material material = new Material(Shader.Find("Unlit/Transparent"));
         Texture2D flashTexture = Resources.Load<Texture2D>("Efectos/fogonazo");
@@ -501,7 +520,7 @@ public class WeaponController : MonoBehaviour
             plane.transform.localPosition = Vector3.zero;
             plane.transform.localRotation = Quaternion.Euler(0f, i * 90f, 45f);
             plane.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
-            plane.layer = LayerMask.NameToLayer("Ignore Raycast");
+            plane.layer = 31;
             Collider planeCollider = plane.GetComponent<Collider>();
             if (planeCollider != null) Destroy(planeCollider);
             Renderer planeRenderer = plane.GetComponent<Renderer>();
@@ -520,7 +539,7 @@ public class WeaponController : MonoBehaviour
         part.transform.localPosition = localPosition;
         part.transform.localRotation = Quaternion.identity;
         part.transform.localScale = scale;
-        part.layer = LayerMask.NameToLayer("Ignore Raycast");
+        part.layer = 31;
 
         Collider partCollider = part.GetComponent<Collider>();
         if (partCollider != null)

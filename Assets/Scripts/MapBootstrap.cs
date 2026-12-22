@@ -87,15 +87,15 @@ public class MapBootstrap : MonoBehaviour
     private void CreateNightLighting()
     {
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.04f, 0.05f, 0.08f);
+        RenderSettings.fogColor = new Color(0.05f, 0.06f, 0.07f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 18f;
-        RenderSettings.fogEndDistance = 72f;
+        RenderSettings.fogStartDistance = 8f;
+        RenderSettings.fogEndDistance = 42f;
         // Sombras solo cerca y pocas luces por pixel: lo que mas pesa.
         QualitySettings.shadowDistance = 38f;
         QualitySettings.pixelLightCount = 2;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.16f, 0.19f, 0.26f);
+        RenderSettings.ambientLight = new Color(0.11f, 0.13f, 0.16f);
 
         // Cielo nocturno con estrellas si esta el material; si no, procedural.
         Material starrySky = Resources.Load<Material>("Texturas/StarryNight Skybox");
@@ -120,8 +120,8 @@ public class MapBootstrap : MonoBehaviour
         Light moon = FindObjectOfType<Light>();
         if (moon != null && moon.type == LightType.Directional)
         {
-            moon.color = new Color(0.4f, 0.5f, 0.8f);
-            moon.intensity = 0.3f;
+            moon.color = new Color(0.45f, 0.55f, 0.75f);
+            moon.intensity = 0.22f;
             moon.shadowStrength = 0.55f;
         }
 
@@ -251,14 +251,14 @@ public class MapBootstrap : MonoBehaviour
         CreateBox("Caja6", new Vector3(-10f, 0.6f, -19f), new Vector3(1.2f, 1.2f, 1.2f), crateColor, mapRoot);
 
         // Farolas naranjas de calle y luz verde de la maquina.
-        CreateLamp(new Vector3(-8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
-        CreateLamp(new Vector3(8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
-        CreateLamp(new Vector3(-8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
-        CreateLamp(new Vector3(8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.5f, 18f);
-        CreateLamp(new Vector3(-8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
-        CreateLamp(new Vector3(8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
-        CreateLamp(new Vector3(-8f, 4f, -10f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
-        CreateLamp(new Vector3(8f, 4f, -10f), new Color(1f, 0.62f, 0.25f), 1.5f, 17f);
+        CreateLamp(new Vector3(-8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(8f, 4f, 30f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(-8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(8f, 4f, -26f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(-8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(8f, 4f, 16f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(-8f, 4f, -10f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
+        CreateLamp(new Vector3(8f, 4f, -10f), new Color(1f, 0.62f, 0.25f), 1.15f, 15f);
 
         // Carros encendidos y helicoptero caido al centro, estilo propio.
         CreateBurningCar(new Vector3(-5f, 0f, 7f), 25f, new Color(0.6f, 0.35f, 0.2f));
@@ -752,6 +752,8 @@ public class MapBootstrap : MonoBehaviour
         material.color = color;
         material.SetFloat("_Glossiness", 0f);
         material.SetFloat("_Metallic", 0f);
+        material.SetFloat("_SpecularHighlights", 0f);
+        material.DisableKeyword("_SPECULARHIGHLIGHTS_ON");
 
         if (textureName != null)
         {

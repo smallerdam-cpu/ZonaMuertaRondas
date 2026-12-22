@@ -135,7 +135,7 @@ public class RoundDirector : MonoBehaviour
         currentRound++;
         bossPending = currentRound % 5 == 0;
         bossSpawned = false;
-        zombiesToSpawn = 10 + currentRound * 6;
+        zombiesToSpawn = Mathf.RoundToInt((10 + currentRound * 6) * DifficultyCountMultiplier());
 
         // En ronda de Jefe hay menos escolta para que el duelo respire.
         if (bossPending)
@@ -177,7 +177,7 @@ public class RoundDirector : MonoBehaviour
         float baseInterval = Mathf.Max(0.6f, 2.2f - currentRound * 0.12f);
         nextSpawnTime = Time.time + baseInterval / pressureMultiplier;
 
-        float health = 80f + currentRound * 20f;
+        float health = (80f + currentRound * 20f) * DifficultyHealthMultiplier();
         float speed = Mathf.Min(2f + currentRound * 0.08f, 3.4f);
 
         // El Jefe entra primero; la escolta aparece despues.
@@ -206,7 +206,7 @@ public class RoundDirector : MonoBehaviour
             return ZombieType.Normal;
         }
 
-        float specialChance = Mathf.Min(0.12f + currentRound * 0.02f, 0.4f) * pressureMultiplier;
+        float specialChance = Mathf.Min(0.12f + currentRound * 0.02f, 0.4f) * pressureMultiplier * DifficultySpecialMultiplier();
 
         if (UnityEngine.Random.value > specialChance)
         {
@@ -320,5 +320,25 @@ public class RoundDirector : MonoBehaviour
         style.fontSize = 17;
         style.fontStyle = FontStyle.Bold;
         GUI.Label(new Rect(20f, 14f, 760f, 30f), text, style);
+    }
+    // Dificultad elegida en el menu de Oleadas: 0 Facil, 1 Normal, 2 Pesadilla.
+    private int Difficulty()
+    {
+        return PlayerPrefs.GetInt("ZonaMuerta_Dificultad", 1);
+    }
+
+    private float DifficultyHealthMultiplier()
+    {
+        return Difficulty() == 0 ? 0.75f : Difficulty() == 2 ? 1.4f : 1f;
+    }
+
+    private float DifficultyCountMultiplier()
+    {
+        return Difficulty() == 0 ? 0.8f : Difficulty() == 2 ? 1.25f : 1f;
+    }
+
+    private float DifficultySpecialMultiplier()
+    {
+        return Difficulty() == 0 ? 0.6f : Difficulty() == 2 ? 1.5f : 1f;
     }
 }
