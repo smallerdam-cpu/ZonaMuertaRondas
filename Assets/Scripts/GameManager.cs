@@ -372,7 +372,12 @@ public class GameManager : MonoBehaviour
 
         // Tarjeta de configuracion con sliders dentro.
         Rect settingsRect = new Rect(margin + cardWidth + gap, topY, cardWidth, bigHeight);
-        DrawPauseCard(settingsRect, "", "Configuracion", "Volumen y sensibilidad", false);
+        // Caja, no boton: el boton se comia el clic de los sliders.
+        GUI.Box(settingsRect, "", windowBoxStyle);
+        GUI.Label(new Rect(settingsRect.x + 18f, settingsRect.y + 12f,
+            settingsRect.width - 36f, 30f), "Configuracion", pauseTitleStyle);
+        GUI.Label(new Rect(settingsRect.x + 18f, settingsRect.y + settingsRect.height - 36f,
+            settingsRect.width - 36f, 24f), "Volumen y sensibilidad", pauseSubStyle);
 
         float sliderX = settingsRect.x + 24f;
         float sliderWidth = settingsRect.width - 48f;

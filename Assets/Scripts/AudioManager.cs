@@ -40,8 +40,13 @@ public class AudioManager : MonoBehaviour
         }
 
         ApplyVolume();
-        RefreshSceneAudio();
         SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    // Al arrancar ya en el menu, la musica empieza sin esperar cambio de escena.
+    private void Start()
+    {
+        RefreshSceneAudio();
     }
 
     // Al cambiar de escena ajusta musica y ambiente.
@@ -51,7 +56,7 @@ public class AudioManager : MonoBehaviour
     }
 
     // Musica solo en el menu, ambiente solo en el juego.
-    private void RefreshSceneAudio()
+    public void RefreshSceneAudio()
     {
         bool inMenu = SceneManager.GetActiveScene().name == "Menu";
         if (inMenu)

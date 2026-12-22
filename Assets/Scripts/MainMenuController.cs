@@ -9,9 +9,10 @@ using UnityEngine.SceneManagement;
 // dificultad, mapa, personaje e iniciar. Va en "MenuPrincipal".
 public class MainMenuController : MonoBehaviour
 {
-    private enum Screen { Login, Main, Waves, Character, Settings, Controls, ProfileShop }
+    private enum Screen { Intro, Login, Main, Waves, Character, Settings, Controls, ProfileShop, Credits }
 
-    private Screen screen = Screen.Login; // Pantalla actual del menu.
+    private Screen screen = Screen.Intro;
+    private float introStart = -1f; // Pantalla actual del menu.
     private bool isLoading; // True mientras carga la partida.
     private float loadProgress; // Progreso real de carga 0 a 1.
     private Texture2D cardTexture; // Fondo solido de tarjeta.
@@ -24,7 +25,6 @@ public class MainMenuController : MonoBehaviour
     private bool loginCreateMode; // True: crear usuario, False: ingresar.
     private bool loginModeSet;
     private static bool sessionActive; // Sesion viva en esta ejecucion del juego.
-    private Texture2D puebloImage; // Captura del mapa Pueblo cacheada.
 
     // Dificultad guardada: 0 Facil, 1 Normal, 2 Pesadilla.
     private int Difficulty
@@ -61,9 +61,9 @@ public class MainMenuController : MonoBehaviour
             screen = Screen.Main;
         }
 
+        if (AudioManager.Instance != null) AudioManager.Instance.RefreshSceneAudio();
         cardTexture = SolidTexture(new Color(0.09f, 0.09f, 0.11f));
         accentTexture = SolidTexture(new Color(0.45f, 0.08f, 0.1f));
-        puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
     }
 
     // Textura de un solo color para fondos de tarjeta y boton.
@@ -95,7 +95,9 @@ public class MainMenuController : MonoBehaviour
 
         switch (screen)
         {
+            case Screen.Intro: DrawIntro(); break;
             case Screen.Login: DrawLogin(); break;
+            case Screen.Credits: DrawCredits(); break;
             case Screen.Waves: DrawWaves(); break;
             case Screen.Character: DrawCharacter(); break;
             case Screen.Settings: DrawSettings(); break;
@@ -173,7 +175,7 @@ public class MainMenuController : MonoBehaviour
 
         float smallY = topY + bigHeight + gap;
         float smallHeight = UiScale.Height * 0.24f;
-        float smallWidth = (width - gap * 2f) / 3f;
+        float smallWidth = (width - gap * 3f) / 4f;
 
         if (DrawCard(new Rect(margin, smallY, smallWidth, smallHeight),
             "", "Configuracion", "Volumen y sensibilidad", false))
@@ -188,10 +190,75 @@ public class MainMenuController : MonoBehaviour
         }
 
         if (DrawCard(new Rect(margin + (smallWidth + gap) * 2f, smallY, smallWidth, smallHeight),
+            "", "Creditos", "Quien hizo el juego", false))
+        {
+            screen = Screen.Credits;
+        }
+
+        if (DrawCard(new Rect(margin + (smallWidth + gap) * 3f, smallY, smallWidth, smallHeight),
             "", "Salir", "Cerrar el juego", false))
         {
             Application.Quit();
         }
+    }
+
+    // Intro: logo Infrared y logo del juego con fundido, clic para saltar.
+    private void DrawIntro()
+    {
+        if (introStart < 0f) introStart = Time.time;
+        float t = Time.time - introStart;
+        if (t > 5f || Input.GetMouseButtonDown(0) || Input.anyKeyDown)
+        {
+            screen = sessionActive ? Screen.Main : Screen.Login;
+            return;
+        }
+        Texture2D logo = Resources.Load<Texture2D>(
+            t < 2.5f ? "Logos/logo-infrared" : "Logos/logo-zona-muerta");
+        float local = t < 2.5f ? t : t - 2.5f;
+        float alpha = Mathf.Clamp01(local / 0.6f) * Mathf.Clamp01((2.5f - local) / 0.6f);
+        if (logo != null)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            float w = UiScale.Width * 0.55f;
+            GUI.DrawTexture(new Rect((UiScale.Width - w) / 2f,
+                (UiScale.Height - w * 0.5f) / 2f, w, w * 0.5f), logo, ScaleMode.ScaleToFit);
+            GUI.color = old;
+        }
+    }
+
+    // Creditos del juego.
+    private void DrawCredits()
+    {
+        float margin = UiScale.Width * 0.06f;
+        float width = UiScale.Width - margin * 2f;
+        float y = UiScale.Height * 0.10f;
+        GUI.Label(new Rect(margin, y, width, 42f), "CREDITOS",
+            TextStyle(36, Color.white, true));
+        y += 70f;
+        string[] lines =
+        {
+            "ZONA MUERTA: RONDAS",
+            "",
+            "Desarrollo y diseno: Robert (Roberto Smith)",
+            "Estudio: Infrared Games",
+            "Motor: Unity 2022.3",
+            "Musica del menu: Suno",
+            "Zombies: Toon Zombies Extended Pack y Polyy.AI (CC0)",
+            "Armas: Low Poly Stylized Gun Pack de Cenji",
+            "Sonidos: Zombie Apocalypse SFX de SdavGha",
+            "Fuego: Free Fire VFX de Vefects",
+            "",
+            "Gracias por jugar."
+        };
+        foreach (string line in lines)
+        {
+            GUI.Label(new Rect(margin, y, width, 30f), line,
+                TextStyle(20, Color.white, false));
+            y += 34f;
+        }
+        if (GUI.Button(new Rect(margin, y + 16f, width, 56f), "VOLVER"))
+            screen = Screen.Main;
     }
 
     // Menu de Oleadas: dificultad, mapa, personaje e iniciar.
@@ -215,6 +282,7 @@ public class MainMenuController : MonoBehaviour
         Rect mapRect = new Rect(margin, y, mapWidth, mapHeight);
         DrawCard(mapRect, "ELEGIDO", "Pueblo",
             "Avenida, callejones y edificios", true);
+        Texture2D puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
         if (puebloImage != null)
         {
             GUI.DrawTexture(new Rect(mapRect.x + 8f, mapRect.y + 38f,
