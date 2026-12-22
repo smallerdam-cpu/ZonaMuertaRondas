@@ -7,13 +7,13 @@ Los puntos también se suman al perfil permanente y se ven al elegir personaje. 
 Máquina expendedora roja (se mueve a la esquina más lejana al terminar cada ronda): subfusil $1,200, escopeta $1,800, rifle $2,700, francotirador $3,500, munición $300, granada $250, botiquín $300, placa de armadura $350, reparar barricadas $600.
 Barra de 5 espacios: 1 pistola, 2 arma principal, 3 granadas, 4 botiquines, 5 placas. Cambio con teclas 1-5 o ruedita del ratón. Clic usa el consumible seleccionado.
 Personajes: Soldado equilibrado (100 vida), Explorador rápido (80 vida, velocidad x1.2, +48 balas), Tanque (150 vida, 50 armadura, velocidad x0.85).
-Controles: WASD moverse, mouse mirar, Shift correr, Ctrl/C agacharse, Espacio saltar, clic izquierdo disparar/usar, clic derecho apuntar, R recargar, E o B tienda, Esc/P pausa.
+Controles: WASD moverse, mouse mirar, Shift correr, Ctrl/C agacharse, Espacio saltar, clic izquierdo disparar/usar, clic derecho apuntar, R recargar, F admirar el arma, E o B tienda, Esc/P pausa.
 Zombies y rondas
 Modelos Polyy.AI CC0 por tipo: 5 aspectos normales, Corredor, Explosivo gordo y Bruto/Jefe, con Avatar Humanoid propio para reusar las animaciones.
 Normal, Corredor rápido, Bruto tanque, Saltador que salta en arco, Escupidor a distancia con estela radioactiva y Explosivo gordo verde radioactivo que estalla con partículas.
 Jefe cada 5 rondas: gigante, embestida, golpe de suelo en área e invoca 3 corredores cada 18 s. Entra primero con mitad de escolta.
 Rondas largas: 10 + 6 por ronda. Vida, velocidad, tope activo (máx. 24) y probabilidad de especiales escalan con la ronda y la presión.
-Barra de vida flotante sobre cada zombie al recibir daño; en el Jefe siempre visible.
+Sin barra de vida: números de daño rojos flotantes (cabeza más grandes) y puntos de baja amarillos al centro.
 Banner rojo RONDA N al empezar (RONDA N - JEFE en ronda de Jefe) y verde RONDA N LOGRADA al completar.
 Mapa
 Pueblo estilo propio inspirado en referencias de mapas urbanos: avenida central, 10 casas de dos pisos con porche, chimenea, tanque, clima y escombros, callejones de 6 m entre casas y 4 edificios grandes de 12 a 18 m en las esquinas con ventanas encendidas. Helicóptero caído como cobertura, carros con humo que explotan a disparos y quedan en fuego, tambores rojos explosivos en cadena, sacos de arena, barreras y cajas. Noche con cielo de estrellas, niebla, lluvia fina y farolas naranjas. Cuatro barricadas reparables en las entradas y 8 spawns fuera del perímetro. Mapa de 76 x 76 m jugables.
@@ -22,7 +22,7 @@ Menú principal con JUGAR, AJUSTES (volumen y sensibilidad guardados), CONTROLES
 JUGAR abre ELIGE TU PERSONAJE con puntos del perfil, y CREAR PARTIDA carga la escena con pantalla de cargando real (progreso de AsyncOperation).
 Pausa con ajustes, reiniciar y volver al menú. Al morir: FIN DEL JUEGO con ronda, bajas y puntos, y pantalla roja progresiva según daño y vida.
 Armas y efectos
-Cinco armas hitscan con modelo 3D en primera persona, sonido propio por arma, trazadoras visibles, fogonazo con imagen, chispas de impacto, barra central de recarga y retroceso.
+Cinco armas hitscan con modelo 3D y brazos en primera persona (cámara exclusiva del arma, no traspasa paredes), sonido propio por arma, trazadoras visibles, fogonazo con imagen, chispas de impacto, barra central de recarga, retroceso y animaciones procedurales de recarga, granada, curación, placa y admirar el arma con F. Tienda estilo catálogo con iconos de armas.
 Partículas con pool: sangre, radioactivo, explosiones y humo. Pantalla roja al recibir daño, permanente bajo 55% de vida y latente bajo 30%.
 Sonidos de disparos, recarga, zombies, barricadas, rondas, compra, curación y fin de juego con AudioManager y reserva de 16 AudioSource.
 Optimización
@@ -48,6 +48,7 @@ Música del menú: generada con Suno para este proyecto.
 Plan
 Terminar y pulir las oleadas con este mapa. 2. Más mapas de rondas. 3. Modo HISTORIA como apartado en el menú: mundo abierto grande con personas, misiones, zonas de zombies atacando gente, tiendas de armería y comida, comida y agua, inventario pequeño con objetos de valor para vender, zonas peligrosas, minimapa con zonas libres y de oleadas, ayudar/limpiar/defender por zona e historia principal por planear. 4. Más zombies/personajes realistas, personajes comprables con puntos del perfil, optimización, build y pulido final.
 Changelog
+2026-12-22: [REFACTOR] Mejoras de estabilidad fusionadas a main (0f4d5d9): pooling de zombies devuelto tras morir, explosiones sin daño doble, caché de estilos GUI e iconos, materiales compartidos de partículas, PlayerPrefs diferido y fixes de tienda y arma.
 2026-12-22: [PASO 49] Menú Oleadas reordenado: mapa Pueblo grande con imagen capturada del editor, dificultad en tarjetas a la derecha, Mapa 2/3 próximamente y selector de personaje en ventana propia.
 2026-12-22: [PASO 46-48] Herramienta de editor PrevisualizarMapa: ver el mapa sin Play y capturar su imagen para la tarjeta Pueblo (Assets/Resources/Mapas/pueblo.png); no entra al juego.
 2026-12-22: [PASO 44-45] Brazos en primera persona con manga y manos, animaciones procedurales de recarga, granada, curación y placa (los dos brazos suben al centro) y admirar el arma con F.
