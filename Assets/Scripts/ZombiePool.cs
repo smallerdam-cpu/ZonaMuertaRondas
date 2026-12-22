@@ -119,7 +119,7 @@ public class ZombiePool : MonoBehaviour
         Vector3 position = spawnPoints[spawnIndex % spawnPoints.Count].transform.position;
         spawnIndex++;
 
-        // El suelo es de 96x96 m (paredes/barricadas a +-38, spawns a +-42).
+        // El suelo llega a 28 metros; los spawns a 23 quedan sobre NavMesh.
         position.x = Mathf.Clamp(position.x, -45f, 45f);
         position.z = Mathf.Clamp(position.z, -45f, 45f);
         position.y = 0f;
@@ -176,18 +176,6 @@ public class ZombiePool : MonoBehaviour
         return zombie;
     }
 
-    private void OnDestroy()
-    {
-        foreach (ZombieController zombie in modelsByZombie.Keys)
-        {
-            if (zombie != null)
-            {
-                zombie.OnDied -= HandleZombieDied;
-                zombie.OnReturnedToPool -= HandleZombieReturnedToPool;
-            }
-        }
-    }
-
     // Instancia un modelo GLB con su Avatar Humanoid y el Animator comun.
     private GameObject CreateModel(GameObject prefab, Avatar avatar, Transform parent)
     {
@@ -205,16 +193,22 @@ public class ZombiePool : MonoBehaviour
         Animator animator = model.GetComponent<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();
         animator.runtimeAnimatorController = zombieAnimator;
+        // Si no se asigno Avatar en el Inspector, usar el que ya
+        // trae el prefab (Toon Zombies lo trae puesto).
+        if ((avatar == null || !avatar.isValid) &&
+            animator.avatar != null && animator.avatar.isValid)
+        {
+            avatar = animator.avatar;
+        }
         if (avatar == null || !avatar.isValid)
         {
-            // Sin Avatar valido el modelo queda en pose T: avisar y
-            // usar el del primer zombie normal como respaldo.
             Debug.LogWarning("ZombiePool: Avatar faltante o invalido en " +
                 prefab.name + ", revisa su campo en el Inspector.");
             if (normalAvatars != null && normalAvatars.Length > 0)
                 avatar = normalAvatars[0];
         }
         animator.avatar = avatar;
+        animator.applyRootMotion = false;
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
@@ -231,6 +225,27 @@ public class ZombiePool : MonoBehaviour
             }
         }
         return model;
+    }
+
+    // Devuelve el zombie al pool tras su animacion de muerte.
+    private void HandleZombieReturnedToPool(ZombieController zombie)
+    {
+        if (zombie != null && !availableZombies.Contains(zombie))
+        {
+            availableZombies.Enqueue(zombie);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        foreach (ZombieController zombie in modelsByZombie.Keys)
+        {
+            if (zombie != null)
+            {
+                zombie.OnDied -= HandleZombieDied;
+                zombie.OnReturnedToPool -= HandleZombieReturnedToPool;
+            }
+        }
     }
 
     // Crea una parte del zombie con o sin collider.
@@ -272,20 +287,10 @@ public class ZombiePool : MonoBehaviour
         return part;
     }
 
-    // Recibe aviso de muerte: actualiza contador y economia al instante,
-    // pero espera a que termine DeathRoutine para reutilizar el objeto.
+    // Recibe aviso de muerte, devuelve el zombie al pool y avisa la baja.
     private void HandleZombieDied(ZombieController zombie, ZombieType type, bool wasHeadshot)
     {
         activeZombieCount = Mathf.Max(0, activeZombieCount - 1);
         OnZombieKilled?.Invoke(type, wasHeadshot);
-    }
-
-    // Devuelve el zombie al pool una vez oculto tras su animacion de muerte.
-    private void HandleZombieReturnedToPool(ZombieController zombie)
-    {
-        if (zombie != null && !availableZombies.Contains(zombie))
-        {
-            availableZombies.Enqueue(zombie);
-        }
     }
 }

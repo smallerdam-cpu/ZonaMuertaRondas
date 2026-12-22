@@ -383,8 +383,8 @@ MonoBehaviour:
   runnerAvatar: {fileID: 9000000, guid: c04926c96b389e64d80a17b659228f2a, type: 2}
   bloaterPrefab: {fileID: -8148156210950934553, guid: 26a6d7ff5646b3f4cacbdb9c9aaaf820, type: 3}
   bloaterAvatar: {fileID: 9000000, guid: a9c4a33f68ec4fc40ad73a70233502ec, type: 2}
-  brutePrefab: {fileID: -8148156210950934553, guid: 4b7b4e3b619efc44088d0cd31198e45b, type: 3}
-  bruteAvatar: {fileID: 9000000, guid: 73138f598cb8d0741ae99dc5fe518bbe, type: 2}
+  brutePrefab: {fileID: 175896, guid: f56ddf80bae5de148b2522128a494d39, type: 3}
+  bruteAvatar: {fileID: 9000000, guid: a3224b4140d1e864986a31f210606e4e, type: 3}
   zombieAnimator: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
   spawnTestWave: 0
   testWaveCount: 8
