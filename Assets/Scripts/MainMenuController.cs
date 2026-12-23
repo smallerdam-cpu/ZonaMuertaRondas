@@ -280,8 +280,12 @@ public class MainMenuController : MonoBehaviour
 
         // Tarjeta grande del mapa con su imagen de fondo.
         Rect mapRect = new Rect(margin, y, mapWidth, mapHeight);
-        DrawCard(mapRect, "ELEGIDO", "Pueblo",
-            "Avenida, callejones y edificios", true);
+        int map = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0);
+        if (DrawCard(mapRect, map == 0 ? "ELEGIDO" : "TOCA PARA ELEGIR", "Pueblo",
+            "Avenida, callejones y edificios", map == 0))
+        {
+            PlayerPrefs.SetInt("ZonaMuerta_Mapa", 0); PlayerPrefs.Save();
+        }
         Texture2D puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
         if (puebloImage != null)
         {
@@ -310,8 +314,11 @@ public class MainMenuController : MonoBehaviour
 
         // Mapas proximos en fila chica.
         float smallWidth = (width - 36f) / 3f;
-        DrawCard(new Rect(margin, y, smallWidth, 64f),
-            "PROXIMAMENTE", "Mapa 2", "En construccion", false);
+        if (DrawCard(new Rect(margin, y, smallWidth, 64f),
+            map == 1 ? "ELEGIDO" : "", "Patio de Contenedores", "Corto y cerrado", map == 1))
+        {
+            PlayerPrefs.SetInt("ZonaMuerta_Mapa", 1); PlayerPrefs.Save();
+        }
         DrawCard(new Rect(margin + smallWidth + 18f, y, smallWidth, 64f),
             "PROXIMAMENTE", "Mapa 3", "En construccion", false);
         if (DrawCard(new Rect(margin + (smallWidth + 18f) * 2f, y, smallWidth, 64f),
