@@ -9,6 +9,9 @@ using UnityEngine.AI;
 public class MapBootstrap : MonoBehaviour
 {
     [SerializeField] private GameObject carFirePrefab; // VFX_Fire_01_Big_Smoke de Vefects.
+    [SerializeField] private GameObject carPrefab; // old_rusty_car GLB.
+    [SerializeField] private Texture2D[] carTextures; // Colores y quemado.
+    private int carIndex;
     // Acceso global al mapa para rondas, tienda y zombies.
     public static MapBootstrap Instance { get; private set; }
 
@@ -115,13 +118,13 @@ public class MapBootstrap : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.05f, 0.06f, 0.07f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 8f;
-        RenderSettings.fogEndDistance = 42f;
+        RenderSettings.fogStartDistance = 5f;
+        RenderSettings.fogEndDistance = 30f;
         // Sombras solo cerca y pocas luces por pixel: lo que mas pesa.
         QualitySettings.shadowDistance = 38f;
         QualitySettings.pixelLightCount = 2;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.11f, 0.13f, 0.16f);
+        RenderSettings.ambientLight = new Color(0.06f, 0.07f, 0.09f);
 
         // Cielo nocturno con estrellas si esta el material; si no, procedural.
         Material starrySky = Resources.Load<Material>("Texturas/StarryNight Skybox");
@@ -158,7 +161,6 @@ public class MapBootstrap : MonoBehaviour
     {
         GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         pole.name = "Farola";
-        if (mapRoot != null) pole.transform.SetParent(mapRoot);
         pole.transform.position = new Vector3(position.x, position.y * 0.5f, position.z);
         pole.transform.localScale = new Vector3(0.12f, position.y * 0.5f, 0.12f);
         pole.layer = LayerMask.NameToLayer("Ignore Raycast");
@@ -167,12 +169,13 @@ public class MapBootstrap : MonoBehaviour
         Renderer poleRenderer = pole.GetComponent<Renderer>();
         if (poleRenderer != null)
         {
-            poleRenderer.sharedMaterial = GetSimpleMaterial("FarolaPoste", "Standard", new Color(0.08f, 0.08f, 0.09f));
+            Material poleMaterial = new Material(Shader.Find("Standard"));
+            poleMaterial.color = new Color(0.08f, 0.08f, 0.09f);
+            poleRenderer.sharedMaterial = poleMaterial;
         }
 
         GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bulb.name = "Foco";
-        if (mapRoot != null) bulb.transform.SetParent(mapRoot);
         bulb.transform.position = position;
         bulb.transform.localScale = Vector3.one * 0.32f;
         bulb.layer = LayerMask.NameToLayer("Ignore Raycast");
@@ -181,11 +184,12 @@ public class MapBootstrap : MonoBehaviour
         Renderer bulbRenderer = bulb.GetComponent<Renderer>();
         if (bulbRenderer != null)
         {
-            bulbRenderer.sharedMaterial = GetSimpleMaterial("FarolaFoco|" + color, "Unlit/Color", color);
+            Material bulbMaterial = new Material(Shader.Find("Unlit/Color"));
+            bulbMaterial.color = color;
+            bulbRenderer.sharedMaterial = bulbMaterial;
         }
 
         GameObject lightObject = new GameObject("LuzFarola");
-        if (mapRoot != null) lightObject.transform.SetParent(mapRoot);
         lightObject.transform.position = position;
         Light light = lightObject.AddComponent<Light>();
         light.type = LightType.Point;
@@ -195,18 +199,7 @@ public class MapBootstrap : MonoBehaviour
         light.shadows = LightShadows.None;
     }
 
-    // Material plano compartido por clave para farolas y detalles.
-    private Material GetSimpleMaterial(string key, string shaderName, Color color)
-    {
-        if (materialCache.TryGetValue(key, out Material cached)) return cached;
-        Shader shader = Shader.Find(shaderName);
-        Material material = new Material(shader != null ? shader : Shader.Find("Standard"));
-        material.color = color;
-        materialCache[key] = material;
-        return material;
-    }
-
-    // Crea el suelo principal de 96 por 96 metros, con area exterior para spawns.
+    // Crea el suelo principal de 56 por 56 metros, con area exterior para spawns.
     private void CreateFloor()
     {
         CreateBox(
@@ -316,48 +309,47 @@ public class MapBootstrap : MonoBehaviour
         barrel.transform.SetParent(mapRoot);
         barrel.transform.position = position + new Vector3(0f, 0.55f, 0f);
         barrel.transform.localScale = new Vector3(0.75f, 0.55f, 0.75f);
-        // Tambor rojo de metal con textura real compartida y explosion al dispararle.
-        const string barrelKey = "TamborExplosivo";
-        if (!materialCache.TryGetValue(barrelKey, out Material barrelMaterial))
-        {
-            barrelMaterial = new Material(Shader.Find("Standard"));
-            if (!textureCache.TryGetValue("Texturas/tambor", out Texture2D barrelTexture))
-            {
-                barrelTexture = Resources.Load<Texture2D>("Texturas/tambor");
-                textureCache["Texturas/tambor"] = barrelTexture;
-            }
-            if (barrelTexture != null) barrelMaterial.mainTexture = barrelTexture;
-            else barrelMaterial.color = new Color(0.72f, 0.1f, 0.08f);
-            barrelMaterial.SetFloat("_Glossiness", 0.25f);
-            materialCache[barrelKey] = barrelMaterial;
-        }
-        barrel.GetComponent<Renderer>().sharedMaterial = barrelMaterial;
+        // Tambor rojo de metal con textura real y explosion al dispararle.
+        Material barrelMaterial = new Material(Shader.Find("Standard"));
+        Texture2D barrelTexture = Resources.Load<Texture2D>("Texturas/tambor");
+        if (barrelTexture != null) barrelMaterial.mainTexture = barrelTexture;
+        else barrelMaterial.color = new Color(0.72f, 0.1f, 0.08f);
+        barrelMaterial.SetFloat("_Glossiness", 0.25f);
+        barrel.GetComponent<Renderer>().material = barrelMaterial;
         barrel.AddComponent<ExplosiveBarrel>();
     }
 
-    // Carro quemado: carroceria, cabina, ruedas, fuego y luz parpadeante.
+    // Carro del mapa: modelo GLB con variedad de color, explota a disparos.
     private void CreateBurningCar(Vector3 position, float rotationY, Color color)
     {
         GameObject car = new GameObject("CarroEncendido");
         car.transform.SetParent(mapRoot);
         car.transform.position = position;
         car.transform.rotation = Quaternion.Euler(0f, rotationY, 0f);
-        Transform root = car.transform;
 
-        CreateBox("Carroceria", new Vector3(0f, 0.65f, 0f), new Vector3(4.2f, 0.8f, 1.9f), color, root);
-        CreateBox("CabinaCarro", new Vector3(-0.2f, 1.35f, 0f), new Vector3(2.1f, 0.7f, 1.7f),
-            new Color(0.08f, 0.1f, 0.14f), root);
-        for (int i = 0; i < 4; i++)
+        if (carPrefab != null)
         {
-            float x = i < 2 ? -1.4f : 1.4f;
-            float z = i % 2 == 0 ? -0.95f : 0.95f;
-            GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            wheel.name = "Rueda";
-            wheel.transform.SetParent(root);
-            wheel.transform.localPosition = new Vector3(x, 0.4f, z);
-            wheel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            wheel.transform.localScale = new Vector3(0.8f, 0.25f, 0.8f);
-            wheel.GetComponent<Renderer>().material.color = new Color(0.05f, 0.05f, 0.05f);
+            GameObject model = Instantiate(carPrefab, car.transform);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localScale = Vector3.one * 0.01f; // GLB en cm.
+
+            if (carTextures != null && carTextures.Length > 0)
+            {
+                Texture2D tex = carTextures[carIndex % carTextures.Length];
+                carIndex++;
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+                    foreach (Material m in r.materials)
+                        if (m.HasProperty("_MainTex")) m.mainTexture = tex;
+            }
+
+            BoxCollider box = car.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.7f, 0f);
+            box.size = new Vector3(4.2f, 1.4f, 1.9f);
+        }
+        else
+        {
+            CreateBox("Carroceria", new Vector3(0f, 0.65f, 0f),
+                new Vector3(4.2f, 0.8f, 1.9f), color, car.transform);
         }
 
         // Solo humo al inicio; explota si le disparan mucho y queda en fuego.
@@ -745,10 +737,9 @@ public class MapBootstrap : MonoBehaviour
         box.transform.localRotation = Quaternion.identity;
         box.transform.localScale = scale;
 
-        // Estatico para batching, salvo carros, maquina y tablas de barricada dinamicas.
+        // Estatico para batching, salvo carros y maquina que se mueven/queman.
         if (parent != null && parent.name != "CarroEncendido" &&
-            parent.name != "MaquinaExpendedora" && parent.name != "ZonaCompra" &&
-            !objectName.StartsWith("Tabla"))
+            parent.name != "MaquinaExpendedora" && parent.name != "ZonaCompra")
         {
             box.isStatic = true;
         }
@@ -780,6 +771,7 @@ public class MapBootstrap : MonoBehaviour
         if (objectName == "Suelo") textureName = "Texturas/suelo";
         else if (objectName.StartsWith("Pared") || objectName.StartsWith("Muro") || objectName == "BloqueCentral")
             textureName = "Texturas/pared";
+        else if (objectName.StartsWith("Techo")) textureName = "Texturas/techo";
         else if (objectName.StartsWith("Puerta")) textureName = "Texturas/puerta";
         else if (objectName.StartsWith("Ventana")) textureName = "Texturas/ventana";
 
