@@ -41,8 +41,8 @@ public class ThirdPersonController : MonoBehaviour
         {
             float speed = new Vector3(characterController.velocity.x, 0f,
                 characterController.velocity.z).magnitude;
-            modelAnimator.SetBool("Corriendo", speed > 3f);
-            modelAnimator.speed = speed < 0.2f ? 0.2f : 1f;
+            modelAnimator.SetFloat("Velocidad", speed);
+            modelAnimator.speed = 1f;
         }
     }
 
