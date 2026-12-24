@@ -150,8 +150,8 @@ public class ZombiePool : MonoBehaviour
 
         CreatePart("Cuerpo", PrimitiveType.Capsule, new Vector3(0f, 0.95f, 0f),
             new Vector3(0.65f, 0.75f, 0.65f), Color.white, zombieObject.transform, true, false);
-        CreatePart("Cabeza", PrimitiveType.Sphere, new Vector3(0f, 1.72f, 0f),
-            Vector3.one * 0.42f, Color.white, zombieObject.transform, true, false);
+        CreatePart("Cabeza", PrimitiveType.Sphere, new Vector3(0f, 1.52f, 0f),
+            Vector3.one * 0.46f, Color.white, zombieObject.transform, true, false);
 
         GameObject[] models = new GameObject[4];
         if (normalPrefabs != null && normalPrefabs.Length > 0)
@@ -188,7 +188,7 @@ public class ZombiePool : MonoBehaviour
         model.name = "Modelo";
         model.transform.localPosition = Vector3.zero;
         model.transform.localRotation = Quaternion.identity;
-        model.transform.localScale = Vector3.one;
+        model.transform.localScale = Vector3.one * 1.12f;
 
         Animator animator = model.GetComponent<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();

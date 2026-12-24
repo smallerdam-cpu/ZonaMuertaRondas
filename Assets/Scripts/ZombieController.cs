@@ -179,6 +179,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         barricadeDamage = 15f;
         transform.localScale = Vector3.one;
         Color tint = Color.white; // Normal: colores originales del modelo.
+        if (zombieType == ZombieType.Normal) speed *= 1.7f; // Corren como en Left.
 
         switch (zombieType)
         {
@@ -520,7 +521,8 @@ public class ZombieController : MonoBehaviour, IDamageable
             return;
         }
 
-        currentHealth -= amount;
+        bool mutant = zombieType == ZombieType.Bruto || zombieType == ZombieType.Jefe;
+currentHealth -= isHeadshot && !mutant ? currentHealth : amount;
         if (zombieType == ZombieType.Escupidor || zombieType == ZombieType.Explosivo)
         {
             EffectsManager.Instance.Radioactive(hitPoint, isHeadshot ? 22 : 12);

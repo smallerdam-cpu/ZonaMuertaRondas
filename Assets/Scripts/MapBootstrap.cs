@@ -548,7 +548,7 @@ public partial class MapBootstrap : MonoBehaviour
             Vector3[] inside = {
                 new Vector3(-16f, 0f, 16f), new Vector3(16f, 0f, 16f),
                 new Vector3(-16f, 0f, -16f), new Vector3(16f, 0f, -16f),
-                new Vector3(0f, 0f, 17f), new Vector3(0f, 0f, -17f) };
+                new Vector3(0f, 0f, 12f), new Vector3(0f, 0f, -10f) };
             GameObject rootIn = new GameObject("PuntosAparicion");
             rootIn.transform.SetParent(mapRoot);
             for (int i = 0; i < inside.Length; i++)
