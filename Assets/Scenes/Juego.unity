@@ -122,6 +122,81 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1001 &135934705
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1524421426}
+    m_Modifications:
+    - target: {fileID: 178398, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_Name
+      value: TZ_Soldier_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9545872, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
+    - target: {fileID: 9545872, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+--- !u!1 &135934706 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 178398, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+  m_PrefabInstance: {fileID: 135934705}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &135934707 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 491232, guid: 4ed9a80c23ffa7c4aaeac71ac63db2ae, type: 3}
+  m_PrefabInstance: {fileID: 135934705}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &566932278
 GameObject:
   m_ObjectHideFlags: 0
@@ -219,9 +294,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b6679d04a32300146818c1114f62e1a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  editing: 0
-  selected: {fileID: 0}
-  filePath: 
 --- !u!1 &694103350
 GameObject:
   m_ObjectHideFlags: 0
@@ -696,6 +768,7 @@ GameObject:
   - component: {fileID: 1524421428}
   - component: {fileID: 1524421429}
   - component: {fileID: 1524421430}
+  - component: {fileID: 1524421431}
   m_Layer: 0
   m_Name: Jugador
   m_TagString: Player
@@ -768,6 +841,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 135934707}
   - {fileID: 963194228}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -845,6 +919,21 @@ MonoBehaviour:
   grenadeRadius: 4
   healAmount: 50
   armorAmount: 50
+--- !u!114 &1524421431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524421423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d31fac595129146a9b0e3be20b59ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerModel: {fileID: 135934706}
+  cameraTransform: {fileID: 963194228}
+  animatorController: {fileID: 9100000, guid: 5de2a681c5698b54e972d88f6f81831f, type: 2}
 --- !u!1 &1837966430
 GameObject:
   m_ObjectHideFlags: 0

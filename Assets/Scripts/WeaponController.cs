@@ -333,7 +333,7 @@ public class WeaponController : MonoBehaviour
             Vector3 endPoint = closestHit.HasValue
                 ? closestHit.Value.point
                 : cameraTransform.position + direction * currentWeapon.Stats.Range;
-            ShowTracer(MuzzleWorldPosition(), endPoint);
+            ShowTracer(ray.GetPoint(3.4f), endPoint);
 
             if (closestHit.HasValue)
             {
@@ -370,12 +370,14 @@ public class WeaponController : MonoBehaviour
 
     // Busca el impacto valido mas cercano ignorando al propio jugador.
     private RaycastHit? FindClosestValidHit(int hitCount)
+    
     {
         RaycastHit? closest = null;
         float closestDistance = float.MaxValue;
 
         for (int i = 0; i < hitCount; i++)
         {
+            if (hitBuffer[i].transform.IsChildOf(transform)) continue;
             RaycastHit hit = hitBuffer[i];
 
             if (hit.collider == null || hit.collider.CompareTag("Player"))
