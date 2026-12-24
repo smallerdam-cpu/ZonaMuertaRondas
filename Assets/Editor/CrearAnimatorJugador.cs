@@ -36,12 +36,12 @@ public static class CrearAnimatorJugador
         mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm, true);
         mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Head, true);
         AssetDatabase.CreateAsset(mask, "Assets/Animations/MascaraTorso.mask");
-        AnimatorControllerLayer layer = new AnimatorControllerLayer
-        {
-            name = "Torso", defaultWeight = 1f, avatarMask = mask,
-            stateMachine = new AnimatorStateMachine()
-        };
-        controller.AddLayer(layer);
+        controller.AddLayer("Torso");
+        AnimatorControllerLayer[] layers = controller.layers;
+        layers[1].defaultWeight = 1f;
+        layers[1].avatarMask = mask;
+        controller.layers = layers;
+        AnimatorControllerLayer layer = controller.layers[1];
         AnimatorState aim = Agregar(layer.stateMachine, "Apuntar",
             "HumanM@AssaultRifle_Aim01", 0f, 0f);
         layer.stateMachine.defaultState = aim;

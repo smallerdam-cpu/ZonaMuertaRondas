@@ -21,7 +21,8 @@ public class ZombiePool : MonoBehaviour
     [SerializeField] private Avatar runnerAvatar;
     [SerializeField] private GameObject bloaterPrefab; // zombie_bloater: Explosivo gordo.
     [SerializeField] private Avatar bloaterAvatar;
-    [SerializeField] private GameObject brutePrefab; // zombie_brute: Bruto y Jefe.
+    [SerializeField] private GameObject brutePrefab; // Bruto.
+    [SerializeField] private GameObject bossPrefab; // Jefe Hulk propio.
     [SerializeField] private Avatar bruteAvatar;
     [SerializeField] private RuntimeAnimatorController zombieAnimator; // ZombieAnimator con walk_loop.
 
@@ -133,7 +134,8 @@ public class ZombiePool : MonoBehaviour
         int index = 0;
         if (type == ZombieType.Corredor) index = 1;
         else if (type == ZombieType.Explosivo) index = 2;
-        else if (type == ZombieType.Bruto || type == ZombieType.Jefe) index = 3;
+        else if (type == ZombieType.Bruto) index = 3;
+        else if (type == ZombieType.Jefe) index = 4;
         for (int i = 0; i < models.Length; i++)
         {
             if (models[i] != null) models[i].SetActive(i == index);
@@ -153,7 +155,7 @@ public class ZombiePool : MonoBehaviour
         CreatePart("Cabeza", PrimitiveType.Sphere, new Vector3(0f, 1.52f, 0f),
             Vector3.one * 0.46f, Color.white, zombieObject.transform, true, false);
 
-        GameObject[] models = new GameObject[4];
+        GameObject[] models = new GameObject[5];
         if (normalPrefabs != null && normalPrefabs.Length > 0)
         {
             int pick = index % normalPrefabs.Length;
@@ -164,6 +166,7 @@ public class ZombiePool : MonoBehaviour
         models[1] = CreateModel(runnerPrefab, runnerAvatar, zombieObject.transform);
         models[2] = CreateModel(bloaterPrefab, bloaterAvatar, zombieObject.transform);
         models[3] = CreateModel(brutePrefab, bruteAvatar, zombieObject.transform);
+        models[4] = CreateModel(bossPrefab != null ? bossPrefab : brutePrefab, null, zombieObject.transform);
         for (int i = 1; i < models.Length; i++)
         {
             if (models[i] != null) models[i].SetActive(false);
