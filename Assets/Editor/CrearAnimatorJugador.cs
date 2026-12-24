@@ -27,6 +27,25 @@ public static class CrearAnimatorJugador
         Transicion(idle, run, AnimatorConditionMode.Greater, 3.2f);
         Transicion(run, idle, AnimatorConditionMode.Less, 0.2f);
 
+        // Capa superior: torso y brazos apuntando con rifle.
+        AvatarMask mask = new AvatarMask();
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Root, false);
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftLeg, false);
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightLeg, false);
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm, true);
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm, true);
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Head, true);
+        AssetDatabase.CreateAsset(mask, "Assets/Animations/MascaraTorso.mask");
+        AnimatorControllerLayer layer = new AnimatorControllerLayer
+        {
+            name = "Torso", defaultWeight = 1f, avatarMask = mask,
+            stateMachine = new AnimatorStateMachine()
+        };
+        controller.AddLayer(layer);
+        AnimatorState aim = Agregar(layer.stateMachine, "Apuntar",
+            "HumanM@AssaultRifle_Aim01", 0f, 0f);
+        layer.stateMachine.defaultState = aim;
+
         AssetDatabase.SaveAssets();
         Debug.Log("JugadorAnimator creado en " + path);
     }
