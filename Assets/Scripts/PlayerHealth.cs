@@ -129,18 +129,61 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
         }
 
-        GUI.color = IsDead ? Color.red : Color.white;
-        string healthText = IsDead
-            ? "MUERTO"
-            : "Vida " + Mathf.CeilToInt(currentHealth) + "   Armadura " + Mathf.CeilToInt(currentArmor);
-        if (healthLabelStyle == null)
-        {
-            healthLabelStyle = new GUIStyle(GUI.skin.label);
-            healthLabelStyle.fontSize = 18;
-            healthLabelStyle.fontStyle = FontStyle.Bold;
-        }
-        GUI.Label(new Rect(20f, UiScale.Height - 50f, 360f, 30f), healthText, healthLabelStyle);
+        DrawHudPanel(healthRatio);
     }
 
-    private GUIStyle healthLabelStyle;
+    private GUIStyle hudStyle;
+    private Texture2D rankIcon;
+    private int rankIconIndex = -1;
+
+    // Barra de color sobre fondo oscuro.
+    private void DrawBar(Rect rect, float ratio, Color color)
+    {
+        GUI.color = new Color(0.08f, 0.08f, 0.1f, 0.9f);
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = color;
+        GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01(ratio), rect.height),
+            Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
+    // Panel abajo a la izquierda: rango, vida, escudo, usuario y XP.
+    private void DrawHudPanel(float healthRatio)
+    {
+        if (hudStyle == null)
+        {
+            hudStyle = new GUIStyle(GUI.skin.label)
+            { fontSize = 12, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
+            hudStyle.normal.textColor = Color.white;
+        }
+        int rank = RankSystem.CurrentIndex;
+        if (rankIconIndex != rank)
+        {
+            rankIconIndex = rank;
+            rankIcon = Resources.Load<Texture2D>("Rangos/rango-" + rank.ToString("00"));
+        }
+        float x = 14f, y = UiScale.Height - 112f;
+        GUI.color = new Color(0.05f, 0.05f, 0.07f, 0.85f);
+        GUI.DrawTexture(new Rect(x, y, 292f, 98f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        if (rankIcon != null) GUI.DrawTexture(new Rect(x + 6f, y + 6f, 52f, 52f), rankIcon);
+        GUI.Label(new Rect(x + 64f, y + 2f, 220f, 18f),
+            "+" + Mathf.CeilToInt(currentHealth), hudStyle);
+        DrawBar(new Rect(x + 64f, y + 21f, 220f, 13f), healthRatio, new Color(0.85f, 0.15f, 0.15f));
+        DrawBar(new Rect(x + 64f, y + 37f, 220f, 10f),
+            maxArmor > 0f ? currentArmor / maxArmor : 0f, new Color(0.2f, 0.5f, 0.95f));
+        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
+        GUI.Label(new Rect(x + 64f, y + 50f, 220f, 18f),
+            (IsDead ? "MUERTO  " : "") + user + "  -  " + RankSystem.CurrentName, hudStyle);
+        int xp = PlayerProfile.ProfilePoints;
+        int req = RankSystem.RequiredAt(rank);
+        int next = rank + 1 < RankSystem.Count ? RankSystem.RequiredAt(rank + 1) : req;
+        float progress = next > req ? Mathf.Clamp01((float)(xp - req) / (next - req)) : 1f;
+        DrawBar(new Rect(x + 8f, y + 72f, 276f, 9f), progress, new Color(0.95f, 0.8f, 0.2f));
+        GUI.Label(new Rect(x + 8f, y + 82f, 276f, 15f),
+            rank + 1 < RankSystem.Count
+                ? "Sig. " + RankSystem.NameAt(rank + 1) + "  " +
+                  xp.ToString("N0") + " / " + next.ToString("N0") + " XP"
+                : "Rango maximo", hudStyle);
+    }
 }

@@ -146,20 +146,17 @@ public class MainMenuController : MonoBehaviour
         float width = UiScale.Width - margin * 2f;
         float gap = 18f;
         float cardWidth = (width - gap) * 0.5f;
-        float topY = UiScale.Height * 0.10f;
-        float bigHeight = UiScale.Height * 0.46f;
+        float topY = UiScale.Height * 0.20f;
+        float bigHeight = UiScale.Height * 0.40f;
 
-        GUI.Label(new Rect(margin, topY - 52f, width * 0.4f, 40f),
+        DrawUserPanel(margin);
+        GUI.Label(new Rect(margin + 330f, 28f, width * 0.4f, 40f),
             "ZONA MUERTA", TextStyle(34, Color.white, true));
-
-        // Barra de usuario: nombre, puntos del perfil y dinero de historia.
-        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
         int storyMoney = PlayerPrefs.GetInt("ZonaMuerta_DineroHistoria", 0);
         GUIStyle userStyle = TextStyle(19, Color.white, true);
         userStyle.alignment = TextAnchor.MiddleRight;
-        GUI.Label(new Rect(margin + width * 0.4f, topY - 48f, width * 0.6f, 32f),
-            user + "    Puntos: " + PlayerProfile.ProfilePoints +
-            "    Historia: $" + storyMoney, userStyle);
+        GUI.Label(new Rect(margin + width * 0.6f, 32f, width * 0.4f, 32f),
+            "Historia: $" + storyMoney, userStyle);
 
         // Historia: mundo abierto no lineal, todavia no disponible.
         DrawCard(new Rect(margin, topY, cardWidth, bigHeight),
@@ -200,6 +197,40 @@ public class MainMenuController : MonoBehaviour
         {
             Application.Quit();
         }
+    }
+
+
+    // Panel de usuario arriba a la izquierda: rango, XP y fichas.
+    private void DrawUserPanel(float margin)
+    {
+        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
+        int rank = RankSystem.CurrentIndex;
+        Texture2D icon = Resources.Load<Texture2D>("Rangos/rango-" + rank.ToString("00"));
+        Rect panel = new Rect(margin, 16f, 310f, 132f);
+        if (cardTexture != null) GUI.DrawTexture(panel, cardTexture);
+        if (icon != null) GUI.DrawTexture(new Rect(margin + 10f, 24f, 60f, 60f), icon);
+        GUI.Label(new Rect(margin + 80f, 20f, 220f, 24f), user, TextStyle(18, Color.white, true));
+        GUI.Label(new Rect(margin + 80f, 44f, 220f, 20f), RankSystem.CurrentName,
+            TextStyle(13, new Color(0.85f, 0.85f, 0.85f), false));
+        int xp = PlayerProfile.ProfilePoints;
+        int req = RankSystem.RequiredAt(rank);
+        int next = rank + 1 < RankSystem.Count ? RankSystem.RequiredAt(rank + 1) : req;
+        float progress = next > req ? Mathf.Clamp01((float)(xp - req) / (next - req)) : 1f;
+        GUI.DrawTexture(new Rect(margin + 80f, 68f, 170f, 13f),
+            cardTexture);
+        GUI.DrawTexture(new Rect(margin + 80f, 68f, 170f * progress, 13f),
+            accentTexture);
+        GUI.Label(new Rect(margin + 254f, 64f, 52f, 20f), "Nv " + (rank + 1),
+            TextStyle(13, Color.white, true));
+        string nextText = rank + 1 < RankSystem.Count
+            ? "Siguiente: " + RankSystem.NameAt(rank + 1) + "  " +
+              xp.ToString("N0") + " / " + next.ToString("N0") + " XP"
+            : "Rango maximo";
+        GUI.Label(new Rect(margin + 12f, 96f, 290f, 20f), nextText,
+            TextStyle(12, new Color(0.75f, 0.75f, 0.8f), false));
+        GUI.Label(new Rect(margin + 12f, 114f, 290f, 20f),
+            "XP " + xp.ToString("N0") + "    Fichas " + CharacterCatalog.Tokens,
+            TextStyle(13, new Color(0.85f, 0.85f, 0.85f), false));
     }
 
     // Intro: logo Infrared y logo del juego con fundido, clic para saltar.
@@ -276,23 +307,35 @@ public class MainMenuController : MonoBehaviour
         float mapWidth = width * 0.52f;
         float sideX = margin + mapWidth + 18f;
         float sideWidth = width - mapWidth - 18f;
-        float mapHeight = UiScale.Height * 0.52f;
+        float mapHeight = UiScale.Height * 0.46f;
 
-        // Tarjeta grande del mapa con su imagen de fondo.
+        // Carrusel de mapas con flechas a los lados.
         Rect mapRect = new Rect(margin, y, mapWidth, mapHeight);
         int map = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0);
-        if (DrawCard(mapRect, map == 0 ? "ELEGIDO" : "TOCA PARA ELEGIR", "Pueblo",
-            "Avenida, callejones y edificios", map == 0))
-        {
-            PlayerPrefs.SetInt("ZonaMuerta_Mapa", 0); PlayerPrefs.Save();
-        }
-        Texture2D puebloImage = Resources.Load<Texture2D>("Mapas/pueblo");
-        if (puebloImage != null)
-        {
+        string[] mapNames = { "Pueblo", "Patio de Contenedores", "Mapa 3" };
+        string[] mapDescs = { "Avenida, callejones y edificios", "Corto y cerrado", "Proximamente" };
+        GUI.DrawTexture(mapRect, accentTexture);
+        GUI.Label(new Rect(mapRect.x + 18f, mapRect.y + 12f, mapWidth - 36f, 22f),
+            map == 2 ? "PROXIMAMENTE" : "ELEGIDO", TextStyle(14, new Color(1f, 0.75f, 0.75f), true));
+        GUI.Label(new Rect(mapRect.x + 18f, mapRect.y + mapHeight - 74f, mapWidth - 36f, 36f),
+            mapNames[map], TextStyle(30, Color.white, true));
+        GUI.Label(new Rect(mapRect.x + 18f, mapRect.y + mapHeight - 38f, mapWidth - 90f, 26f),
+            mapDescs[map], TextStyle(15, new Color(0.85f, 0.85f, 0.9f), false));
+        Texture2D mapImage = Resources.Load<Texture2D>(map == 0 ? "Mapas/pueblo" : "Mapas/contenedores");
+        if (mapImage != null)
             GUI.DrawTexture(new Rect(mapRect.x + 8f, mapRect.y + 38f,
-                mapRect.width - 16f, mapRect.height - 118f),
-                puebloImage, ScaleMode.ScaleAndCrop);
-        }
+                mapRect.width - 16f, mapRect.height - 118f), mapImage, ScaleMode.ScaleAndCrop);
+        GUIStyle arrowStyle = new GUIStyle(GUI.skin.button)
+        { fontSize = 34, fontStyle = FontStyle.Bold };
+        arrowStyle.normal.background = cardTexture;
+        arrowStyle.hover.background = accentTexture;
+        arrowStyle.normal.textColor = Color.white;
+        if (GUI.Button(new Rect(mapRect.x + 10f, mapRect.y + mapHeight / 2f - 30f, 52f, 60f), "<", arrowStyle))
+        { PlayerPrefs.SetInt("ZonaMuerta_Mapa", (map + 2) % 3); PlayerPrefs.Save(); }
+        if (GUI.Button(new Rect(mapRect.x + mapWidth - 62f, mapRect.y + mapHeight / 2f - 30f, 52f, 60f), ">", arrowStyle))
+        { PlayerPrefs.SetInt("ZonaMuerta_Mapa", (map + 1) % 3); PlayerPrefs.Save(); }
+        GUI.Label(new Rect(mapRect.x + mapWidth - 58f, mapRect.y + mapHeight - 36f, 46f, 22f),
+            (map + 1) + " / 3", TextStyle(14, Color.white, true));
 
         // Dificultad en tarjetas apiladas a la derecha.
         GUI.Label(new Rect(sideX, y, sideWidth, 28f),
@@ -312,21 +355,13 @@ public class MainMenuController : MonoBehaviour
         }
         y += mapHeight + 18f;
 
-        // Mapas proximos en fila chica.
-        float smallWidth = (width - 36f) / 3f;
-        if (DrawCard(new Rect(margin, y, smallWidth, 64f),
-            map == 1 ? "ELEGIDO" : "", "Patio de Contenedores", "Corto y cerrado", map == 1))
-        {
-            PlayerPrefs.SetInt("ZonaMuerta_Mapa", 1); PlayerPrefs.Save();
-        }
-        DrawCard(new Rect(margin + smallWidth + 18f, y, smallWidth, 64f),
-            "PROXIMAMENTE", "Mapa 3", "En construccion", false);
-        if (DrawCard(new Rect(margin + (smallWidth + 18f) * 2f, y, smallWidth, 64f),
+        // Personaje en fila propia, sin encimar botones.
+        if (DrawCard(new Rect(margin, y, width, 78f),
             "PERSONAJE", SelectedCharacterName(), "Toca para cambiar", false))
         {
             screen = Screen.Character;
         }
-        y += 82f;
+        y += 94f;
 
         float buttonWidth = (width - 18f) * 0.66f;
         GUIStyle startStyle = new GUIStyle(GUI.skin.button);
@@ -336,7 +371,8 @@ public class MainMenuController : MonoBehaviour
         startStyle.hover.background = accentTexture;
         startStyle.normal.textColor = Color.white;
 
-        if (GUI.Button(new Rect(margin, y, buttonWidth, 60f), "INICIAR OLEADAS", startStyle))
+        if (PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) < 2 &&
+            GUI.Button(new Rect(margin, y, buttonWidth, 60f), "INICIAR OLEADAS", startStyle))
         {
             StartCoroutine(LoadGameRoutine());
         }
