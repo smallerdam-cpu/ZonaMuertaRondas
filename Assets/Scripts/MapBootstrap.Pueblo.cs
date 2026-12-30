@@ -78,6 +78,18 @@ public partial class MapBootstrap
     // rotationY gira la casa para que la puerta mire a la plaza.
     private void CreateHouse(Vector3 position, float rotationY, Color wallColor)
     {
+        // Casa SketchUp configurada si esta asignada; si no, la de cajas.
+        if (housePrefabs != null && housePrefabs.Length > 0)
+        {
+            GameObject prefab = housePrefabs[houseIndex % housePrefabs.Length];
+            houseIndex++;
+            if (prefab != null)
+            {
+                GameObject model = Instantiate(prefab, position, Quaternion.Euler(0f, rotationY, 0f), mapRoot);
+                model.name = prefab.name;
+                return;
+            }
+        }
         GameObject house = new GameObject("Casa");
         house.transform.SetParent(mapRoot);
         house.transform.position = position;

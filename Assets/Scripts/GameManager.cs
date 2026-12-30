@@ -199,7 +199,7 @@ public class GameManager : MonoBehaviour
     private void RestartGame()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene("Juego");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     // Vuelve al menu principal.

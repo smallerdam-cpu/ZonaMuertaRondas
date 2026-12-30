@@ -8,7 +8,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menu.unity
     guid: 9fc0d4010bbf28b4594072e72b8655ab
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Juego.unity
     guid: 1a8988c1ce64cc547b2b2fde7c5b3a48
+  - enabled: 1
+    path: Assets/Scenes/Pueblo.unity
+    guid: 357b446e5c21c9f4d8c01e0ea06070b4
   m_configObjects: {}

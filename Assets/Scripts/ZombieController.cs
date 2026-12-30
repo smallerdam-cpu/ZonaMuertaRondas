@@ -36,6 +36,7 @@ public class ZombieController : MonoBehaviour, IDamageable
     private float maxHealth; // Vida maxima de esta activacion.
     private float nextAttackTime; // Momento del siguiente golpe.
     private float nextPathUpdateTime; // Momento de recalcular ruta.
+    private Vector3 personalOffset; // Punto propio alrededor del jugador: no hacen fila.
     private bool isDead; // True despues de morir.
     private ZombieType zombieType; // Tipo actual segun la ronda.
     private GameObject spitProjectile; // Proyectil reutilizable del Escupidor.
@@ -64,13 +65,14 @@ public class ZombieController : MonoBehaviour, IDamageable
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
-        agent.radius = 0.35f;
+        agent.radius = 0.45f;
         agent.height = 1.8f;
         agent.angularSpeed = 360f;
         agent.acceleration = 8f;
         agent.stoppingDistance = 0.9f;
         agent.autoBraking = false;
-        agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+        agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        agent.avoidancePriority = UnityEngine.Random.Range(30, 70);
 
         animator = GetComponentInChildren<Animator>();
         // Incluir modelos inactivos del pool para que todos tengan tinte y flash de dano.
@@ -134,6 +136,9 @@ public class ZombieController : MonoBehaviour, IDamageable
         playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         nextAttackTime = 0f;
         nextPathUpdateTime = 0f;
+        float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+        float ring = UnityEngine.Random.Range(0.8f, 2.2f);
+        personalOffset = new Vector3(Mathf.Cos(angle) * ring, 0f, Mathf.Sin(angle) * ring);
 
         transform.rotation = Quaternion.identity;
         SetCollidersEnabled(true);
@@ -277,7 +282,10 @@ public class ZombieController : MonoBehaviour, IDamageable
         if (Time.time >= nextPathUpdateTime)
         {
             nextPathUpdateTime = Time.time + 0.25f;
-            agent.SetDestination(playerTransform.position);
+            Vector3 target = playerTransform.position;
+            if (Vector3.Distance(transform.position, target) > 4f)
+                target += personalOffset;
+            agent.SetDestination(target);
         }
     }
 

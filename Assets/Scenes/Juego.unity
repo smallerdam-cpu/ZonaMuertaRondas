@@ -277,6 +277,10 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 368b3646976724c48a745c534be9d1e0, type: 3}
   - {fileID: 2800000, guid: b116aa515da187c4184343e6f9cfe172, type: 3}
   containerPrefab: {fileID: 0}
+  housePrefabs:
+  - {fileID: 6413286357883810961, guid: 57f7ff06e9311f34e8a37185c1d56ba1, type: 3}
+  - {fileID: 2841311794985463866, guid: b148fb8c3b3260249ad1de68d37739fd, type: 3}
+  - {fileID: 7236325402412540987, guid: 5402ce44fb0a6094697cf089f165a37c, type: 3}
 --- !u!1 &694103350
 GameObject:
   m_ObjectHideFlags: 0

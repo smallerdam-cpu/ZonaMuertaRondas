@@ -28,6 +28,9 @@ public class ThirdPersonController : MonoBehaviour
         }
         if (cameraTransform != null)
         {
+            // Edificios escala 100: sin occlusion culling no desaparecen.
+            Camera cam = cameraTransform.GetComponent<Camera>();
+            if (cam != null) cam.useOcclusionCulling = false;
             Transform weapon = cameraTransform.Find("ArmaVista");
             if (weapon != null) weaponView = weapon.gameObject;
         }
@@ -49,10 +52,30 @@ public class ThirdPersonController : MonoBehaviour
     // CameraEffects reescribe la posicion cada frame: imponerla despues.
     private void LateUpdate()
     {
-        if (cameraTransform != null)
-            cameraTransform.localPosition = thirdPerson
-                ? new Vector3(0.55f, 1.85f, -3.2f)
-                : new Vector3(0f, 1.7f, 0f);
+        if (cameraTransform == null) return;
+        if (!thirdPerson)
+        {
+            cameraTransform.localPosition = new Vector3(0f, 1.7f, 0f);
+            return;
+        }
+        // Tercera persona con colision: si hay casa detras, acerca la camara.
+        Vector3 head = transform.position + Vector3.up * 1.85f;
+        Vector3 desired = transform.TransformPoint(new Vector3(0.55f, 1.85f, -3.2f));
+        Vector3 direction = desired - head;
+        float distance = direction.magnitude;
+        // Todos los impactos: se ignora el propio jugador y el terreno.
+        RaycastHit[] hits = Physics.SphereCastAll(head + direction.normalized * 0.6f, 0.25f,
+            direction.normalized, distance, ~0, QueryTriggerInteraction.Ignore);
+        float closest = distance;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].transform.IsChildOf(transform)) continue;
+            if (hits[i].collider is TerrainCollider) continue;
+            if (hits[i].distance + 0.6f < closest) closest = hits[i].distance + 0.6f;
+        }
+        if (closest < distance)
+            desired = head + direction.normalized * Mathf.Max(0.4f, closest - 0.15f);
+        cameraTransform.position = desired;
     }
 
     // Coloca la camara detras del hombro o en los ojos.

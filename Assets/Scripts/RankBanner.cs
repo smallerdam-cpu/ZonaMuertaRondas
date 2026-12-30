@@ -22,6 +22,16 @@ public class RankBanner : MonoBehaviour
     private float nextCheck;
     private void Update()
     {
+#if UNITY_EDITOR
+        // Solo en el editor: F9 resetea rango y nivel a cero.
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            PlayerPrefs.DeleteKey("ZonaMuerta_PuntosPerfil");
+            PlayerPrefs.DeleteKey("ZonaMuerta_UltimoRango");
+            PlayerPrefs.Save();
+            Debug.Log("Rango reseteado a Recluta, XP 0.");
+        }
+#endif
         if (Time.unscaledTime < nextCheck) return;
         nextCheck = Time.unscaledTime + 1f;
         string newRank;
@@ -44,10 +54,10 @@ public class RankBanner : MonoBehaviour
             rankStyle = new GUIStyle(titleStyle) { fontSize = 30 };
             rankStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
         }
-        float w = 420f, x = (Screen.width - w) / 2f;
-        GUI.Box(new Rect(x, 60f, w, 150f), "");
-        if (icon != null) GUI.DrawTexture(new Rect(x + w / 2f - 32f, 68f, 64f, 64f), icon);
-        GUI.Label(new Rect(x, 132f, w, 30f), "HAS SUBIDO DE RANGO", titleStyle);
-        GUI.Label(new Rect(x, 160f, w, 40f), rankName, rankStyle);
+        // Centro de pantalla: solo icono del rango y su nombre abajo.
+        float w = 300f, x = (Screen.width - w) / 2f;
+        float y = Screen.height * 0.36f;
+        if (icon != null) GUI.DrawTexture(new Rect(x + w / 2f - 48f, y, 96f, 96f), icon);
+        GUI.Label(new Rect(x, y + 100f, w, 40f), rankName, rankStyle);
     }
 }

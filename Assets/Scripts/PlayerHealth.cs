@@ -162,9 +162,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             rankIconIndex = rank;
             rankIcon = Resources.Load<Texture2D>("Rangos/rango-" + rank.ToString("00"));
         }
-        float x = 14f, y = UiScale.Height - 112f;
+        float x = 14f, y = UiScale.Height - 128f;
         GUI.color = new Color(0.05f, 0.05f, 0.07f, 0.85f);
-        GUI.DrawTexture(new Rect(x, y, 292f, 98f), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(x, y, 292f, 114f), Texture2D.whiteTexture);
         GUI.color = Color.white;
         if (rankIcon != null) GUI.DrawTexture(new Rect(x + 6f, y + 6f, 52f, 52f), rankIcon);
         GUI.Label(new Rect(x + 64f, y + 2f, 220f, 18f),
@@ -179,8 +179,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         int req = RankSystem.RequiredAt(rank);
         int next = rank + 1 < RankSystem.Count ? RankSystem.RequiredAt(rank + 1) : req;
         float progress = next > req ? Mathf.Clamp01((float)(xp - req) / (next - req)) : 1f;
-        DrawBar(new Rect(x + 8f, y + 72f, 276f, 9f), progress, new Color(0.95f, 0.8f, 0.2f));
-        GUI.Label(new Rect(x + 8f, y + 82f, 276f, 15f),
+        DrawBar(new Rect(x + 8f, y + 74f, 276f, 10f), progress, new Color(0.95f, 0.8f, 0.2f));
+        GUI.Label(new Rect(x + 8f, y + 88f, 276f, 20f),
             rank + 1 < RankSystem.Count
                 ? "Sig. " + RankSystem.NameAt(rank + 1) + "  " +
                   xp.ToString("N0") + " / " + next.ToString("N0") + " XP"

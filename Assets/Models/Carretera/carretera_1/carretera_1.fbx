@@ -1,0 +1,509 @@
+; FBX 7.7.0 project file
+; ----------------------------------------------------
+
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1004
+	FBXVersion: 7700
+	CreationTimeStamp:  {
+		Version: 1000
+		Year: 2026
+		Month: 12
+		Day: 29
+		Hour: 20
+		Minute: 46
+		Second: 24
+		Millisecond: 313
+	}
+	Creator: "FBX SDK/FBX Plugins version 2020.2"
+	OtherFlags:  {
+		TCDefinition: 127
+	}
+	SceneInfo: "SceneInfo::GlobalInfo", "UserData" {
+		Type: "UserData"
+		Version: 100
+		MetaData:  {
+			Version: 100
+			Title: ""
+			Subject: ""
+			Author: ""
+			Keywords: ""
+			Revision: ""
+			Comment: ""
+		}
+		Properties70:  {
+			P: "DocumentUrl", "KString", "Url", "", "C:\Users\small\AppData\Local\Temp\897E.tmp.fbx"
+			P: "SrcDocumentUrl", "KString", "Url", "", "C:\Users\small\AppData\Local\Temp\897E.tmp.fbx"
+			P: "Original", "Compound", "", ""
+			P: "Original|ApplicationVendor", "KString", "", "", ""
+			P: "Original|ApplicationName", "KString", "", "", ""
+			P: "Original|ApplicationVersion", "KString", "", "", ""
+			P: "Original|DateTime_GMT", "DateTime", "", "", ""
+			P: "Original|FileName", "KString", "", "", ""
+			P: "LastSaved", "Compound", "", ""
+			P: "LastSaved|ApplicationVendor", "KString", "", "", ""
+			P: "LastSaved|ApplicationName", "KString", "", "", ""
+			P: "LastSaved|ApplicationVersion", "KString", "", "", ""
+			P: "LastSaved|DateTime_GMT", "DateTime", "", "", ""
+		}
+	}
+}
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",1
+		P: "UpAxisSign", "int", "Integer", "",1
+		P: "FrontAxis", "int", "Integer", "",2
+		P: "FrontAxisSign", "int", "Integer", "",1
+		P: "CoordAxis", "int", "Integer", "",0
+		P: "CoordAxisSign", "int", "Integer", "",1
+		P: "OriginalUpAxis", "int", "Integer", "",-1
+		P: "OriginalUpAxisSign", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",1
+		P: "OriginalUnitScaleFactor", "double", "Number", "",1
+		P: "AmbientColor", "ColorRGB", "Color", "",0,0,0
+		P: "DefaultCamera", "KString", "", "", "Producer Perspective"
+		P: "TimeMode", "enum", "", "",0
+		P: "TimeProtocol", "enum", "", "",2
+		P: "SnapOnFrameMode", "enum", "", "",0
+		P: "TimeSpanStart", "KTime", "Time", "",0
+		P: "TimeSpanStop", "KTime", "Time", "",46186158000
+		P: "CustomFrameRate", "double", "Number", "",-1
+		P: "TimeMarker", "Compound", "", ""
+		P: "CurrentTimeMarker", "int", "Integer", "",-1
+	}
+}
+
+; Documents Description
+;------------------------------------------------------------------
+
+Documents:  {
+	Count: 1
+	Document: 2980343230656, "", "Scene" {
+		Properties70:  {
+			P: "SourceObject", "object", "", ""
+			P: "ActiveAnimStackName", "KString", "", "", ""
+		}
+		RootNode: 0
+	}
+}
+
+; Document References
+;------------------------------------------------------------------
+
+References:  {
+}
+
+; Object definitions
+;------------------------------------------------------------------
+
+Definitions:  {
+	Version: 100
+	Count: 11
+	ObjectType: "GlobalSettings" {
+		Count: 1
+	}
+	ObjectType: "Model" {
+		Count: 2
+		PropertyTemplate: "FbxNode" {
+			Properties70:  {
+				P: "QuaternionInterpolate", "enum", "", "",0
+				P: "RotationOffset", "Vector3D", "Vector", "",0,0,0
+				P: "RotationPivot", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingOffset", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingPivot", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationActive", "bool", "", "",0
+				P: "TranslationMin", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationMax", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationMinX", "bool", "", "",0
+				P: "TranslationMinY", "bool", "", "",0
+				P: "TranslationMinZ", "bool", "", "",0
+				P: "TranslationMaxX", "bool", "", "",0
+				P: "TranslationMaxY", "bool", "", "",0
+				P: "TranslationMaxZ", "bool", "", "",0
+				P: "RotationOrder", "enum", "", "",0
+				P: "RotationSpaceForLimitOnly", "bool", "", "",0
+				P: "RotationStiffnessX", "double", "Number", "",0
+				P: "RotationStiffnessY", "double", "Number", "",0
+				P: "RotationStiffnessZ", "double", "Number", "",0
+				P: "AxisLen", "double", "Number", "",10
+				P: "PreRotation", "Vector3D", "Vector", "",0,0,0
+				P: "PostRotation", "Vector3D", "Vector", "",0,0,0
+				P: "RotationActive", "bool", "", "",0
+				P: "RotationMin", "Vector3D", "Vector", "",0,0,0
+				P: "RotationMax", "Vector3D", "Vector", "",0,0,0
+				P: "RotationMinX", "bool", "", "",0
+				P: "RotationMinY", "bool", "", "",0
+				P: "RotationMinZ", "bool", "", "",0
+				P: "RotationMaxX", "bool", "", "",0
+				P: "RotationMaxY", "bool", "", "",0
+				P: "RotationMaxZ", "bool", "", "",0
+				P: "InheritType", "enum", "", "",0
+				P: "ScalingActive", "bool", "", "",0
+				P: "ScalingMin", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingMax", "Vector3D", "Vector", "",1,1,1
+				P: "ScalingMinX", "bool", "", "",0
+				P: "ScalingMinY", "bool", "", "",0
+				P: "ScalingMinZ", "bool", "", "",0
+				P: "ScalingMaxX", "bool", "", "",0
+				P: "ScalingMaxY", "bool", "", "",0
+				P: "ScalingMaxZ", "bool", "", "",0
+				P: "GeometricTranslation", "Vector3D", "Vector", "",0,0,0
+				P: "GeometricRotation", "Vector3D", "Vector", "",0,0,0
+				P: "GeometricScaling", "Vector3D", "Vector", "",1,1,1
+				P: "MinDampRangeX", "double", "Number", "",0
+				P: "MinDampRangeY", "double", "Number", "",0
+				P: "MinDampRangeZ", "double", "Number", "",0
+				P: "MaxDampRangeX", "double", "Number", "",0
+				P: "MaxDampRangeY", "double", "Number", "",0
+				P: "MaxDampRangeZ", "double", "Number", "",0
+				P: "MinDampStrengthX", "double", "Number", "",0
+				P: "MinDampStrengthY", "double", "Number", "",0
+				P: "MinDampStrengthZ", "double", "Number", "",0
+				P: "MaxDampStrengthX", "double", "Number", "",0
+				P: "MaxDampStrengthY", "double", "Number", "",0
+				P: "MaxDampStrengthZ", "double", "Number", "",0
+				P: "PreferedAngleX", "double", "Number", "",0
+				P: "PreferedAngleY", "double", "Number", "",0
+				P: "PreferedAngleZ", "double", "Number", "",0
+				P: "LookAtProperty", "object", "", ""
+				P: "UpVectorProperty", "object", "", ""
+				P: "Show", "bool", "", "",1
+				P: "NegativePercentShapeSupport", "bool", "", "",1
+				P: "DefaultAttributeIndex", "int", "Integer", "",-1
+				P: "Freeze", "bool", "", "",0
+				P: "LODBox", "bool", "", "",0
+				P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+				P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+				P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+				P: "Visibility", "Visibility", "", "A",1
+				P: "Visibility Inheritance", "Visibility Inheritance", "", "",1
+			}
+		}
+	}
+	ObjectType: "Texture" {
+		Count: 2
+		PropertyTemplate: "FbxFileTexture" {
+			Properties70:  {
+				P: "TextureTypeUse", "enum", "", "",0
+				P: "Texture alpha", "Number", "", "A",1
+				P: "CurrentMappingType", "enum", "", "",0
+				P: "WrapModeU", "enum", "", "",0
+				P: "WrapModeV", "enum", "", "",0
+				P: "UVSwap", "bool", "", "",0
+				P: "PremultiplyAlpha", "bool", "", "",1
+				P: "Translation", "Vector", "", "A",0,0,0
+				P: "Rotation", "Vector", "", "A",0,0,0
+				P: "Scaling", "Vector", "", "A",1,1,1
+				P: "TextureRotationPivot", "Vector3D", "Vector", "",0,0,0
+				P: "TextureScalingPivot", "Vector3D", "Vector", "",0,0,0
+				P: "CurrentTextureBlendMode", "enum", "", "",1
+				P: "UVSet", "KString", "", "", "default"
+				P: "UseMaterial", "bool", "", "",0
+				P: "UseMipMap", "bool", "", "",0
+			}
+		}
+	}
+	ObjectType: "Geometry" {
+		Count: 1
+		PropertyTemplate: "FbxMesh" {
+			Properties70:  {
+				P: "Color", "ColorRGB", "Color", "",0.8,0.8,0.8
+				P: "BBoxMin", "Vector3D", "Vector", "",0,0,0
+				P: "BBoxMax", "Vector3D", "Vector", "",0,0,0
+				P: "Primary Visibility", "bool", "", "",1
+				P: "Casts Shadows", "bool", "", "",1
+				P: "Receive Shadows", "bool", "", "",1
+			}
+		}
+	}
+	ObjectType: "Material" {
+		Count: 3
+		PropertyTemplate: "FbxSurfacePhong" {
+			Properties70:  {
+				P: "ShadingModel", "KString", "", "", "Phong"
+				P: "MultiLayer", "bool", "", "",0
+				P: "EmissiveColor", "Color", "", "A",0,0,0
+				P: "EmissiveFactor", "Number", "", "A",1
+				P: "AmbientColor", "Color", "", "A",0.2,0.2,0.2
+				P: "AmbientFactor", "Number", "", "A",1
+				P: "DiffuseColor", "Color", "", "A",0.8,0.8,0.8
+				P: "DiffuseFactor", "Number", "", "A",1
+				P: "Bump", "Vector3D", "Vector", "",0,0,0
+				P: "NormalMap", "Vector3D", "Vector", "",0,0,0
+				P: "BumpFactor", "double", "Number", "",1
+				P: "TransparentColor", "Color", "", "A",0,0,0
+				P: "TransparencyFactor", "Number", "", "A",0
+				P: "DisplacementColor", "ColorRGB", "Color", "",0,0,0
+				P: "DisplacementFactor", "double", "Number", "",1
+				P: "VectorDisplacementColor", "ColorRGB", "Color", "",0,0,0
+				P: "VectorDisplacementFactor", "double", "Number", "",1
+				P: "SpecularColor", "Color", "", "A",0.2,0.2,0.2
+				P: "SpecularFactor", "Number", "", "A",1
+				P: "ShininessExponent", "Number", "", "A",20
+				P: "ReflectionColor", "Color", "", "A",0,0,0
+				P: "ReflectionFactor", "Number", "", "A",1
+			}
+		}
+	}
+	ObjectType: "Video" {
+		Count: 2
+		PropertyTemplate: "FbxVideo" {
+			Properties70:  {
+				P: "Path", "KString", "XRefUrl", "", ""
+				P: "RelPath", "KString", "XRefUrl", "", ""
+				P: "Color", "ColorRGB", "Color", "",0.8,0.8,0.8
+				P: "ClipIn", "KTime", "Time", "",0
+				P: "ClipOut", "KTime", "Time", "",0
+				P: "Offset", "KTime", "Time", "",0
+				P: "PlaySpeed", "double", "Number", "",0
+				P: "FreeRunning", "bool", "", "",0
+				P: "Loop", "bool", "", "",0
+				P: "Mute", "bool", "", "",0
+				P: "AccessMode", "enum", "", "",0
+				P: "ImageSequence", "bool", "", "",0
+				P: "ImageSequenceOffset", "int", "Integer", "",0
+				P: "FrameRate", "double", "Number", "",0
+				P: "LastFrame", "int", "Integer", "",0
+				P: "Width", "int", "Integer", "",0
+				P: "Height", "int", "Integer", "",0
+				P: "StartFrame", "int", "Integer", "",0
+				P: "StopFrame", "int", "Integer", "",0
+				P: "InterlaceMode", "enum", "", "",0
+			}
+		}
+	}
+}
+
+; Object properties
+;------------------------------------------------------------------
+
+Objects:  {
+	Geometry: 2980343587344, "Geometry::", "Mesh" {
+		Vertices: *144 {
+			a: 5.07662256435249,0.134359080598929,5.45292034928919,-16.2368412874462,0.134359080598929,4.02118842338984,-16.2368412874462,0.134359080598929,5.45292034928919,5.07662256435249,0.134359080598929,4.02118842338984,-16.2368412874462,0.134359080598929,4.02118842338984,5.07662256435249,0.0199999999999993,4.02118842338984,-16.2368412874462,0.0199999999999993,4.02118842338984,5.07662256435249,0.134359080598929,4.02118842338984,-16.2368412874462,0.134359080598929,4.02118842338984,-16.2368412874462,-7.21911419532262e-16,5.45292034928919,-16.2368412874462,0.134359080598929,5.45292034928919,-16.2368412874462,-7.21911419532262e-16,4.02118842338984,-16.2368412874462,0.0199999999999993,4.02118842338984,5.07662256435249,0.134359080598929,5.45292034928919,-16.2368412874462,-7.21911419532262e-16,5.45292034928919,5.07662256435249,-7.21911419532262e-16,5.45292034928919,-16.2368412874462,0.134359080598929,5.45292034928919,5.07662256435249,-7.21911419532262e-16,4.02118842338984,5.07662256435249,0.134359080598929,5.45292034928919,5.07662256435249,-7.21911419532262e-16,5.45292034928919,5.07662256435249,0.134359080598929,4.02118842338984,5.07662256435249,0.0199999999999993,4.02118842338984,5.07662256435249,0.134359080598929,-2.87881157661016,-16.2368412874462,0.134359080598929,-4.3105435025095,-16.2368412874462,0.134359080598929,-2.87881157661016,5.07662256435249,0.134359080598929,-4.3105435025095,-16.2368412874462,0.134359080598929,-4.3105435025095,-16.2368412874462,0.0199999999999993,-2.87881157661016,-16.2368412874462,0.134359080598929,-2.87881157661016,-16.2368412874462,-7.21911419532262e-16,-2.87881157661016,-16.2368412874462,-7.21911419532262e-16,-4.3105435025095,5.07662256435249,0.134359080598929,-2.87881157661016,-16.2368412874462,0.0199999999999993,-2.87881157661016,5.07662256435249,0.0199999999999993,-2.87881157661016,-16.2368412874462,0.134359080598929,-2.87881157661016,5.07662256435249,-7.21911419532262e-16,-4.3105435025095,5.07662256435249,0.0199999999999993,-2.87881157661016,5.07662256435249,-7.21911419532262e-16,-2.87881157661016,
+5.07662256435249,0.134359080598929,-2.87881157661016,5.07662256435249,0.134359080598929,-4.3105435025095,-16.2368412874462,0.134359080598929,-4.3105435025095,5.07662256435249,-7.21911419532262e-16,-4.3105435025095,-16.2368412874462,-7.21911419532262e-16,-4.3105435025095,5.07662256435249,0.134359080598929,-4.3105435025095,5.07662256435249,0.0199999999999993,4.02118842338984,-16.2368412874462,0.0199999999999993,-2.87881157661016,-16.2368412874462,0.0199999999999993,4.02118842338984,5.07662256435249,0.0199999999999993,-2.87881157661016
+		} 
+		PolygonVertexIndex: *90 {
+			a: 0,1,-3,1,0,-4,4,5,-7,5,4,-8,8,9,-11,9,8,-12,11,8,-13,13,14,-16,14,13,-17,17,18,-20,18,17,-21,20,17,-22,22,23,-25,23,22,-26,26,27,-29,27,26,-30,29,26,-31,31,32,-34,32,31,-35,35,36,-38,36,35,-39,38,35,-40,40,41,-43,41,40,-44,44,45,-47,45,44,-48,27,11,-13,11,27,-30,37,21,-18,21,37,-37
+		} 
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 102
+			Name: ""
+			MappingInformationType: "ByVertice"
+			ReferenceInformationType: "Direct"
+			Normals: *144 {
+				a: 0,1,-0,0,1,-0,0,1,-0,0,1,-0,0,0,-1,0,0,-1,0,0,-1,0,0,-1,-1,0,-0,-1,0,-0,-1,0,-0,-1,0,-0,-1,0,-0,0,0,1,0,0,1,0,0,1,0,0,1,1,0,-0,1,0,-0,1,0,-0,1,0,-0,1,0,-0,0,1,-0,0,1,-0,0,1,-0,0,1,-0,-1,0,-0,-1,0,-0,-1,0,-0,-1,0,-0,-1,0,-0,0,0,1,0,0,1,0,0,1,0,0,1,1,0,-0,1,0,-0,1,0,-0,1,0,-0,1,0,-0,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,1,-0,0,1,-0,0,1,-0,0,1,-0
+			} 
+			NormalsW: *48 {
+				a: 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+			} 
+		}
+		LayerElementUV: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "IndexToDirect"
+			UV: *96 {
+				a: 2.03064902574099,-2.18116813971568,-6.49473651497848,-1.60847536935594,-6.49473651497848,-2.18116813971568,2.03064902574099,-1.60847536935594,6.49473651497848,0.0537436322395717,-2.03064902574099,0.00799999999999971,6.49473651497848,0.00799999999999971,-2.03064902574099,0.0537436322395717,1.60847536935594,0.0537436322395717,2.18116813971568,-2.88764567812905e-16,2.18116813971568,0.0537436322395717,1.60847536935594,-2.88764567812905e-16,1.60847536935594,0.00799999999999971,2.03064902574099,0.0537436322395717,-6.49473651497848,-2.88764567812905e-16,2.03064902574099,-2.88764567812905e-16,-6.49473651497848,0.0537436322395717,-1.60847536935594,-2.88764567812905e-16,-2.18116813971568,0.0537436322395717,-2.18116813971568,-2.88764567812905e-16,-1.60847536935594,0.0537436322395717,-1.60847536935594,0.00799999999999971,2.03064902574099,1.15152463064406,-6.49473651497848,1.7242174010038,-6.49473651497848,1.15152463064406,2.03064902574099,1.7242174010038,-1.7242174010038,0.0537436322395718,-1.15152463064406,0.00799999999999971,-1.15152463064406,0.0537436322395718,-1.15152463064406,-2.88764567812905e-16,-1.7242174010038,-2.88764567812905e-16,-6.49473651497848,0.00799999999999971,2.03064902574099,0.00799999999999971,1.7242174010038,-2.88764567812905e-16,1.15152463064406,0.00799999999999971,1.15152463064406,-2.88764567812905e-16,1.15152463064406,0.0537436322395718,1.7242174010038,0.0537436322395718,-2.03064902574099,-2.88764567812905e-16,6.49473651497848,-2.88764567812905e-16,6.34577820544061,-5.0264855292373,-20.2960516093078,3.59851447076269,-20.2960516093078,-5.0264855292373,6.34577820544061,3.59851447076269,-113.339038449219,0.787401574803121,158.314504857868,-2.8421709430404e-14,158.314504857868,0.787401574803121,-113.339038449219,-2.8421709430404e-14
+			} 
+			UVIndex: *90 {
+				a: 0,1,2,1,0,3,4,5,6,5,4,7,8,9,10,9,8,11,11,8,12,13,14,15,14,13,16,17,18,19,18,17,20,20,17,21,22,23,24,23,22,25,26,27,28,27,26,29,29,26,30,13,31,32,31,13,16,33,34,35,34,33,36,36,33,37,4,38,39,38,4,7,40,41,42,41,40,43,44,45,46,45,44,47,35,21,17,21,35,34
+			} 
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygon"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *30 {
+				a: 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,0,0
+			} 
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementTexture"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementUV"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 2980340795504, "Model::Model", "Null" {
+		Version: 232
+		Properties70:  {
+			P: "ScalingMax", "Vector3D", "Vector", "",0,0,0
+		}
+		Shading: Y
+		Culling: "CullingOff"
+	}
+	Model: 2980340791504, "Model::Mesh1", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "ScalingMax", "Vector3D", "Vector", "",0,0,0
+			P: "DefaultAttributeIndex", "int", "Integer", "",0
+		}
+		Shading: T
+		Culling: "CullingOff"
+	}
+	Material: 2979991802608, "Material::Rough_Square_Concrete_Block", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "AmbientColor", "Color", "", "A",0,0,0
+			P: "DiffuseColor", "Color", "", "A",0.47843137254902,0.466666666666667,0.43921568627451
+			P: "TransparentColor", "Color", "", "A",1,1,1
+			P: "SpecularColor", "Color", "", "A",0.33,0.33,0.33
+			P: "ReflectionFactor", "Number", "", "A",0
+			P: "Emissive", "Vector3D", "Vector", "",0,0,0
+			P: "Ambient", "Vector3D", "Vector", "",0,0,0
+			P: "Diffuse", "Vector3D", "Vector", "",0.47843137254902,0.466666666666667,0.43921568627451
+			P: "Specular", "Vector3D", "Vector", "",0.33,0.33,0.33
+			P: "Shininess", "double", "Number", "",20
+			P: "Opacity", "double", "Number", "",1
+			P: "Reflectivity", "double", "Number", "",0
+		}
+	}
+	Material: 2979991800688, "Material::Granite_Dark_Gray", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "AmbientColor", "Color", "", "A",0,0,0
+			P: "DiffuseColor", "Color", "", "A",0.266666666666667,0.262745098039216,0.262745098039216
+			P: "TransparentColor", "Color", "", "A",1,1,1
+			P: "SpecularColor", "Color", "", "A",0.33,0.33,0.33
+			P: "ReflectionFactor", "Number", "", "A",0
+			P: "Emissive", "Vector3D", "Vector", "",0,0,0
+			P: "Ambient", "Vector3D", "Vector", "",0,0,0
+			P: "Diffuse", "Vector3D", "Vector", "",0.266666666666667,0.262745098039216,0.262745098039216
+			P: "Specular", "Vector3D", "Vector", "",0.33,0.33,0.33
+			P: "Shininess", "double", "Number", "",20
+			P: "Opacity", "double", "Number", "",1
+			P: "Reflectivity", "double", "Number", "",0
+		}
+	}
+	Material: 2979991797328, "Material::FrontColor", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "AmbientColor", "Color", "", "A",0,0,0
+			P: "DiffuseColor", "Color", "", "A",1,1,1
+			P: "TransparentColor", "Color", "", "A",1,1,1
+			P: "SpecularColor", "Color", "", "A",0.33,0.33,0.33
+			P: "ReflectionFactor", "Number", "", "A",0
+			P: "Emissive", "Vector3D", "Vector", "",0,0,0
+			P: "Ambient", "Vector3D", "Vector", "",0,0,0
+			P: "Diffuse", "Vector3D", "Vector", "",1,1,1
+			P: "Specular", "Vector3D", "Vector", "",0.33,0.33,0.33
+			P: "Shininess", "double", "Number", "",20
+			P: "Opacity", "double", "Number", "",1
+			P: "Reflectivity", "double", "Number", "",0
+		}
+	}
+	Video: 2979991799728, "Video::Rough_Square_Concrete_Block_texture", "Clip" {
+		Type: "Clip"
+		Properties70:  {
+			P: "Path", "KString", "XRefUrl", "", "carretera_1/Rough_Square_Concrete_Block.jpg"
+			P: "RelPath", "KString", "XRefUrl", "", "D:\Smith\Documentos\carretera_1\Rough_Square_Concrete_Block.jpg"
+		}
+		UseMipMap: 0
+		Filename: "carretera_1/Rough_Square_Concrete_Block.jpg"
+		RelativeFilename: "D:\Smith\Documentos\carretera_1\Rough_Square_Concrete_Block.jpg"
+	}
+	Video: 2979991795888, "Video::Granite_Dark_Gray_texture", "Clip" {
+		Type: "Clip"
+		Properties70:  {
+			P: "Path", "KString", "XRefUrl", "", "carretera_1/Granite_Dark_Gray.jpg"
+			P: "RelPath", "KString", "XRefUrl", "", "D:\Smith\Documentos\carretera_1\Granite_Dark_Gray.jpg"
+		}
+		UseMipMap: 0
+		Filename: "carretera_1/Granite_Dark_Gray.jpg"
+		RelativeFilename: "D:\Smith\Documentos\carretera_1\Granite_Dark_Gray.jpg"
+	}
+	Texture: 2979991801648, "Texture::Rough_Square_Concrete_Block_texture", "" {
+		Type: "TextureVideoClip"
+		Version: 202
+		TextureName: "Texture::Rough_Square_Concrete_Block_texture"
+		Media: "Video::Rough_Square_Concrete_Block_texture"
+		FileName: "carretera_1/Rough_Square_Concrete_Block.jpg"
+		RelativeFilename: "D:\Smith\Documentos\carretera_1\Rough_Square_Concrete_Block.jpg"
+		ModelUVTranslation: 0,0
+		ModelUVScaling: 1,1
+		Texture_Alpha_Source: "None"
+		Cropping: 0,0,0,0
+	}
+	Texture: 2979991801168, "Texture::Granite_Dark_Gray_texture", "" {
+		Type: "TextureVideoClip"
+		Version: 202
+		TextureName: "Texture::Granite_Dark_Gray_texture"
+		Media: "Video::Granite_Dark_Gray_texture"
+		FileName: "carretera_1/Granite_Dark_Gray.jpg"
+		RelativeFilename: "D:\Smith\Documentos\carretera_1\Granite_Dark_Gray.jpg"
+		ModelUVTranslation: 0,0
+		ModelUVScaling: 1,1
+		Texture_Alpha_Source: "None"
+		Cropping: 0,0,0,0
+	}
+}
+
+; Object connections
+;------------------------------------------------------------------
+
+Connections:  {
+	
+	;Model::Model, Model::RootNode
+	C: "OO",2980340795504,0
+	
+	;Model::Mesh1, Model::Model
+	C: "OO",2980340791504,2980340795504
+	
+	;Geometry::, Model::Mesh1
+	C: "OO",2980343587344,2980340791504
+	
+	;Material::Rough_Square_Concrete_Block, Model::Mesh1
+	C: "OO",2979991802608,2980340791504
+	
+	;Material::Granite_Dark_Gray, Model::Mesh1
+	C: "OO",2979991800688,2980340791504
+	
+	;Material::FrontColor, Model::Mesh1
+	C: "OO",2979991797328,2980340791504
+	
+	;Texture::Rough_Square_Concrete_Block_texture, Model::Mesh1
+	C: "OO",2979991801648,2980340791504
+	
+	;Texture::Granite_Dark_Gray_texture, Model::Mesh1
+	C: "OO",2979991801168,2980340791504
+	
+	;Video::Rough_Square_Concrete_Block_texture, Texture::Rough_Square_Concrete_Block_texture
+	C: "OO",2979991799728,2979991801648
+	
+	;Video::Granite_Dark_Gray_texture, Texture::Granite_Dark_Gray_texture
+	C: "OO",2979991795888,2979991801168
+	
+	;Texture::Rough_Square_Concrete_Block_texture, Material::Rough_Square_Concrete_Block
+	C: "OP",2979991801648,2979991802608, "DiffuseColor"
+	
+	;Texture::Granite_Dark_Gray_texture, Material::Granite_Dark_Gray
+	C: "OP",2979991801168,2979991800688, "DiffuseColor"
+}
+;Takes section
+;----------------------------------------------------
+
+Takes:  {
+	Current: ""
+}

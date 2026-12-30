@@ -547,7 +547,8 @@ public class MainMenuController : MonoBehaviour
         float startTime = Time.time;
         float minimumTime = 2.8f; // Que se vea cargar, no de golpe.
 
-        AsyncOperation operation = SceneManager.LoadSceneAsync("Juego");
+        string sceneName = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 0 ? "Pueblo" : "Juego";
+        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
         operation.allowSceneActivation = false;
 
         while (operation.progress < 0.9f || Time.time - startTime < minimumTime)

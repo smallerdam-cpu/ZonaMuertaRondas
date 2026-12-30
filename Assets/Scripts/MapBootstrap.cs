@@ -12,6 +12,10 @@ public partial class MapBootstrap : MonoBehaviour
     [SerializeField] private GameObject carPrefab; // old_rusty_car GLB.
     [SerializeField] private Texture2D[] carTextures; // Colores y quemado.
     [SerializeField] private GameObject containerPrefab; // Contenedor 3D mapa 2.
+    [SerializeField] private GameObject[] housePrefabs; // Casas SketchUp configuradas.
+    [SerializeField] private GameObject casasPueblo; // Casas acomodadas a mano en escena.
+    [SerializeField] private bool mapaManual; // Escena Pueblo: terreno y casas a mano.
+    private int houseIndex;
     private int carIndex;
     // Acceso global al mapa para rondas, tienda y zombies.
     public static MapBootstrap Instance { get; private set; }
@@ -59,10 +63,11 @@ public partial class MapBootstrap : MonoBehaviour
         GameObject rootObject = new GameObject("Mapa");
         mapRoot = rootObject.transform;
 
-        CreateFloor();
+        if (!mapaManual) CreateFloor();
         bool yard = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1;
-        if (!yard) CreatePerimeterWalls();
-        if (PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1) CreateContainerYard(); else CreateCover();
+        if (casasPueblo != null) casasPueblo.SetActive(!yard);
+        if (!yard && !mapaManual) CreatePerimeterWalls();
+        if (yard) CreateContainerYard(); else if (!mapaManual) CreateCover();
         if (!yard) CreateBarricades();
         CreateBuyZone();
         CreateVendingMachine();
@@ -80,10 +85,11 @@ public partial class MapBootstrap : MonoBehaviour
         GameObject rootObject = new GameObject("MapaPreview");
         rootObject.hideFlags = HideFlags.DontSaveInEditor;
         mapRoot = rootObject.transform;
-        CreateFloor();
+        if (!mapaManual) CreateFloor();
         bool yard = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1;
-        if (!yard) CreatePerimeterWalls();
-        if (PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1) CreateContainerYard(); else CreateCover();
+        if (casasPueblo != null) casasPueblo.SetActive(!yard);
+        if (!yard && !mapaManual) CreatePerimeterWalls();
+        if (yard) CreateContainerYard(); else if (!mapaManual) CreateCover();
         if (!yard) CreateBarricades();
         CreateBuyZone();
         CreateVendingMachine();
@@ -143,7 +149,7 @@ public partial class MapBootstrap : MonoBehaviour
             return;
         }
 
-        RenderSettings.fog = true;
+        RenderSettings.fog = false; // Sin niebla: se ven los edificios del fondo.
         RenderSettings.fogColor = new Color(0.05f, 0.06f, 0.07f);
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = 5f;
