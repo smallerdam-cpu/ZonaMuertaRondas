@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Medallas de baja (Kill Medals): multibajas x2-x5, Masacre, Headshot,
 // Explosiva, Ultima bala, Tiro lejano y Cazador de Jefes.
-// Clase propia, se crea sola. Iconos en Assets/Resources/Medallas.
+// Clase propia, se crea sola. Iconos en Assets/Resources/medallas.
 public class KillMedals : MonoBehaviour
 {
     // Contexto del ultimo disparo, lo escriben WeaponController y ExplosionDamage.
@@ -60,7 +60,7 @@ public class KillMedals : MonoBehaviour
         // Corte inmediato: la medalla nueva reemplaza a la anterior,
         // sin cola y sin continuidad. Cada icono hace su corte.
         current = new[] { file, label };
-        icon = Resources.Load<Texture2D>("Medallas/" + file);
+        icon = Resources.Load<Texture2D>("medallas/" + file);
         hideAt = Time.unscaledTime + 1.5f;
     }
 
