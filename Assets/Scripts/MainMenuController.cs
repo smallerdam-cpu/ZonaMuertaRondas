@@ -205,7 +205,7 @@ public class MainMenuController : MonoBehaviour
     {
         string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
         int rank = RankSystem.CurrentIndex;
-        Texture2D icon = Resources.Load<Texture2D>("Rangos/rango-" + rank.ToString("00"));
+        Texture2D icon = Resources.Load<Texture2D>("rangos/rango-" + rank.ToString("00"));
         Rect panel = new Rect(margin, 16f, 310f, 132f);
         if (cardTexture != null) GUI.DrawTexture(panel, cardTexture);
         if (icon != null) GUI.DrawTexture(new Rect(margin + 10f, 24f, 60f, 60f), icon);

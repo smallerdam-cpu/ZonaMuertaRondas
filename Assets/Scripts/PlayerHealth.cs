@@ -160,7 +160,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (rankIconIndex != rank)
         {
             rankIconIndex = rank;
-            rankIcon = Resources.Load<Texture2D>("Rangos/rango-" + rank.ToString("00"));
+            rankIcon = Resources.Load<Texture2D>("rangos/rango-" + rank.ToString("00"));
         }
         float x = 14f, y = UiScale.Height - 128f;
         GUI.color = new Color(0.05f, 0.05f, 0.07f, 0.85f);

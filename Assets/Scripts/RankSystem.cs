@@ -60,7 +60,7 @@ public static class RankSystem
     public static bool ConsumeRankUp(out string newRank)
     {
         int current = CurrentIndex;
-        int last = PlayerPrefs.GetInt(LastRankKey, current);
+        int last = PlayerPrefs.GetInt(LastRankKey, 0);
         newRank = Names[current];
         if (current <= last) return false;
         PlayerPrefs.SetInt(LastRankKey, current);

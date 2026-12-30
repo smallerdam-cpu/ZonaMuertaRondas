@@ -27,9 +27,17 @@ public class RankBanner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F9))
         {
             PlayerPrefs.DeleteKey("ZonaMuerta_PuntosPerfil");
-            PlayerPrefs.DeleteKey("ZonaMuerta_UltimoRango");
+            PlayerPrefs.SetInt("ZonaMuerta_UltimoRango", 0);
             PlayerPrefs.Save();
             Debug.Log("Rango reseteado a Recluta, XP 0.");
+        }
+        // F10 prueba el aviso en el centro sin subir de rango.
+        if (Input.GetKeyDown(KeyCode.F10))
+        {
+            rankName = RankSystem.CurrentName;
+            icon = Resources.Load<Texture2D>("rangos/rango-" +
+                RankSystem.CurrentIndex.ToString("00"));
+            hideAt = Time.unscaledTime + 4f;
         }
 #endif
         if (Time.unscaledTime < nextCheck) return;
@@ -37,7 +45,7 @@ public class RankBanner : MonoBehaviour
         string newRank;
         if (!RankSystem.ConsumeRankUp(out newRank)) return;
         rankName = newRank;
-        icon = Resources.Load<Texture2D>("Rangos/rango-" +
+        icon = Resources.Load<Texture2D>("rangos/rango-" +
             RankSystem.CurrentIndex.ToString("00"));
         hideAt = Time.unscaledTime + 4f;
     }
