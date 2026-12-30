@@ -407,6 +407,8 @@ public class WeaponController : MonoBehaviour
 
         bool isHeadshot = hit.collider.name.Contains("Cabeza") ||
                           hit.collider.name.Contains("Head");
+        KillMedals.LastShotDistance = hit.distance;
+        KillMedals.LastShotAmmoLeft = currentWeapon.AmmoInMagazine;
         float damage = currentWeapon.Stats.Damage * (isHeadshot ? 2f : 1f);
         damageable.TakeDamage(damage, hit.point, isHeadshot);
         DamagePopups.ShowDamage(hit.point, damage, isHeadshot);

@@ -13,6 +13,7 @@ public static class ExplosionDamage
     {
         if (radius <= 0f || maxDamage <= 0f) return;
 
+        KillMedals.LastExplosionTime = Time.time;
         alreadyHit.Clear();
         Collider[] hits = Physics.OverlapSphere(center, radius);
         foreach (Collider hit in hits)

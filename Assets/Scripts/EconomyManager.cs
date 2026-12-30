@@ -122,6 +122,7 @@ public class EconomyManager : MonoBehaviour
         points += earnedPoints;
         PlayerProfile.AddProfilePoints(earnedPoints, false);
         DamagePopups.ShowPoints(earnedPoints);
+        KillMedals.NotifyKill(type, wasHeadshot);
     }
 
     // Bono por completar la ronda.
