@@ -15,6 +15,7 @@ public partial class MapBootstrap : MonoBehaviour
     [SerializeField] private GameObject[] housePrefabs; // Casas SketchUp configuradas.
     [SerializeField] private GameObject casasPueblo; // Casas acomodadas a mano en escena.
     [SerializeField] private bool mapaManual; // Escena Pueblo: terreno y casas a mano.
+    [SerializeField] private GameObject vendingMachinePrefab; // MaquinaDeArmas: modelo real de la tienda.
     private int houseIndex;
     private int carIndex;
     // Acceso global al mapa para rondas, tienda y zombies.
@@ -508,6 +509,15 @@ public partial class MapBootstrap : MonoBehaviour
         machine.transform.position = vendingMachinePosition;
         vendingMachine = machine.transform;
         machine.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+
+        // Modelo real MaquinaDeArmas si esta asignado en el Inspector.
+        // Conserva su rotacion y escala del prefab; solo se centra en la zona.
+        if (vendingMachinePrefab != null)
+        {
+            GameObject model = Instantiate(vendingMachinePrefab, machine.transform);
+            model.transform.localPosition = new Vector3(0f, 1.22f, 0f);
+            return;
+        }
 
         // Cuerpo principal rojo con collider para no atravesarla.
         CreateBox(

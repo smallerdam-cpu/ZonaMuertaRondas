@@ -87,7 +87,7 @@ public class AudioManager : MonoBehaviour
     // Ambiente: viento y horda lejana en bucle, bajitos.
     private void StartAmbience()
     {
-        ambienceSource = CreateLoopSource("05_World_Apocalypse/wind_empty_city", 0.35f);
+        ambienceSource = CreateLoopSource("viento", 0.35f);
         hordeSource = CreateLoopSource("03_Zombies/zombie_horde_far", 0.3f);
     }
 
