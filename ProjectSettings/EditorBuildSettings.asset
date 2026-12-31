@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Pueblo.unity
     guid: 357b446e5c21c9f4d8c01e0ea06070b4
+  - enabled: 1
+    path: Assets/Scenes/Contenedores.unity
+    guid: ecfffa43cf9c95a479eb2dd51f763a6c
   m_configObjects: {}

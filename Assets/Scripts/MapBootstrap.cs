@@ -66,9 +66,9 @@ public partial class MapBootstrap : MonoBehaviour
 
         if (!mapaManual) CreateFloor();
         bool yard = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1;
-        if (casasPueblo != null) casasPueblo.SetActive(!yard);
+        if (casasPueblo != null && !mapaManual) casasPueblo.SetActive(!yard);
         if (!yard && !mapaManual) CreatePerimeterWalls();
-        if (yard) CreateContainerYard(); else if (!mapaManual) CreateCover();
+        if (yard && !mapaManual) CreateContainerYard(); else if (!yard && !mapaManual) CreateCover();
         if (!yard) CreateBarricades();
         CreateBuyZone();
         CreateVendingMachine();
@@ -88,9 +88,9 @@ public partial class MapBootstrap : MonoBehaviour
         mapRoot = rootObject.transform;
         if (!mapaManual) CreateFloor();
         bool yard = PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1;
-        if (casasPueblo != null) casasPueblo.SetActive(!yard);
+        if (casasPueblo != null && !mapaManual) casasPueblo.SetActive(!yard);
         if (!yard && !mapaManual) CreatePerimeterWalls();
-        if (yard) CreateContainerYard(); else if (!mapaManual) CreateCover();
+        if (yard && !mapaManual) CreateContainerYard(); else if (!yard && !mapaManual) CreateCover();
         if (!yard) CreateBarricades();
         CreateBuyZone();
         CreateVendingMachine();
@@ -130,7 +130,7 @@ public partial class MapBootstrap : MonoBehaviour
         {
             RenderSettings.fog = false;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.6f);
+            RenderSettings.ambientLight = new Color(0.62f, 0.65f, 0.68f);
             // Skybox de dia ya descargado en el proyecto.
             Material daySky = Resources.Load<Material>("Texturas/Sunny2 Skybox");
             if (daySky == null)
@@ -143,7 +143,8 @@ public partial class MapBootstrap : MonoBehaviour
             if (sun != null && sun.type == LightType.Directional)
             {
                 sun.color = new Color(1f, 0.95f, 0.85f);
-                sun.intensity = 1.1f;
+                sun.intensity = 1.15f;
+                sun.shadowStrength = 0.55f;
             }
             GameObject rain = GameObject.Find("Lluvia");
             if (rain != null) Destroy(rain);
