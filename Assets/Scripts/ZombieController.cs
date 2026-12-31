@@ -261,14 +261,17 @@ public class ZombieController : MonoBehaviour, IDamageable
             return;
         }
 
-        float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
+        Vector3 flatToPlayer = playerTransform.position - transform.position;
+        flatToPlayer.y = 0f;
+        float distanceToPlayer = flatToPlayer.magnitude;
+        bool playerAbove = playerTransform.position.y - transform.position.y > 1.2f;
 
         if (TryUseSpecialAbility(distanceToPlayer))
         {
             return;
         }
 
-        if (distanceToPlayer <= attackRange)
+        if (distanceToPlayer <= attackRange && !playerAbove)
         {
             agent.isStopped = true;
             FaceTarget(playerTransform.position);
@@ -283,6 +286,7 @@ public class ZombieController : MonoBehaviour, IDamageable
         {
             nextPathUpdateTime = Time.time + 0.25f;
             Vector3 target = playerTransform.position;
+            target.y = transform.position.y;
             if (Vector3.Distance(transform.position, target) > 4f)
                 target += personalOffset;
             agent.SetDestination(target);

@@ -41,6 +41,8 @@ public class MainMenuController : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
+        menuCharacter = GameObject.Find("RobertSmith");
+        if (menuCharacter != null) menuCharacter.SetActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         GameSettings.ApplyVolume();
