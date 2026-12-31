@@ -428,29 +428,36 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // Tienda del perfil: base lista, personajes comprables proximamente.
+    // Tienda del perfil: personajes comprables con fichas.
     private void DrawProfileShop()
     {
         float margin = UiScale.Width * 0.06f;
         float width = UiScale.Width - margin * 2f;
-        float y = UiScale.Height * 0.12f;
+        float y = UiScale.Height * 0.08f;
 
         GUI.Label(new Rect(margin, y, width, 42f),
-            "TIENDA DEL PERFIL", TextStyle(36, Color.white, true));
-        y += 60f;
-
+            "TIENDA DE PERSONAJES", TextStyle(36, Color.white, true));
+        y += 56f;
         GUI.Label(new Rect(margin, y, width, 30f),
-            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
+            "Fichas: " + CharacterCatalog.Tokens + "   (10 por ronda, 25 por Jefe)",
             TextStyle(22, new Color(1f, 0.85f, 0.4f), true));
-        y += 54f;
+        y += 48f;
 
-        DrawCard(new Rect(margin, y, width * 0.48f, 150f),
-            "PROXIMAMENTE", "Nuevos personajes",
-            "Se compraran con puntos del perfil", true);
-        DrawCard(new Rect(margin + width * 0.52f, y, width * 0.48f, 150f),
-            "PROXIMAMENTE", "Aspectos",
-            "Ropa y colores para tus personajes", false);
-        y += 180f;
+        float cardW = (width - 36f) / 4f;
+        for (int i = 0; i < CharacterCatalog.Skins.Length; i++)
+        {
+            float x = margin + (i % 4) * (cardW + 12f);
+            float cy = y + (i / 4) * 142f;
+            bool owned = CharacterCatalog.IsOwned(i);
+            bool selected = CharacterCatalog.Selected == i;
+            string tag = selected ? "ELEGIDO" : owned ? "TUYO" : "PROXIMAMENTE";
+            string sub = selected ? "En uso" : owned ? "Toca para usar" : CharacterCatalog.Skins[i].Price + " fichas";
+            if (DrawCard(new Rect(x, cy, cardW, 130f), tag, CharacterCatalog.Skins[i].Name, sub, selected))
+            {
+                if (owned) CharacterCatalog.Selected = i; // Los demas: proximamente.
+            }
+        }
+        y += 3 * 142f + 12f;
 
         if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
         {

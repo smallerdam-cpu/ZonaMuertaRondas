@@ -123,6 +123,7 @@ public class EconomyManager : MonoBehaviour
         PlayerProfile.AddProfilePoints(earnedPoints, false);
         DamagePopups.ShowPoints(earnedPoints);
         KillMedals.NotifyKill(type, wasHeadshot);
+        if (type == ZombieType.Jefe) CharacterCatalog.AddTokens(25); // Fichas por Jefe.
     }
 
     // Bono por completar la ronda.
@@ -132,6 +133,7 @@ public class EconomyManager : MonoBehaviour
         int earnedPoints = 250 + round * 25;
         points += earnedPoints;
         PlayerProfile.AddProfilePoints(earnedPoints, true);
+        CharacterCatalog.AddTokens(10); // Fichas por ronda completada.
     }
 
     // True si alcanza para pagar ese precio.
