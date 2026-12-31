@@ -92,6 +92,7 @@ public class MainMenuController : MonoBehaviour
     // Dibuja la pantalla actual del menu.
     private GameObject menuCharacter;
     private GameObject menuSkeleton;
+    private Texture2D yellowTexture;
 
     private void OnGUI()
     {
@@ -404,6 +405,38 @@ public class MainMenuController : MonoBehaviour
         return PlayerProfile.SelectedCharacter.ToString().ToUpper();
     }
 
+
+    // Tarjeta de personaje: nombre arriba, imagen al centro y
+    // franja amarilla con precio o estado abajo.
+    private bool DrawCharacterCard(Rect rect, string name, string imageName,
+        string bottomText, bool accent)
+    {
+        GUIStyle cardStyle = new GUIStyle(GUI.skin.button);
+        cardStyle.normal.background = accent ? accentTexture : cardTexture;
+        cardStyle.hover.background = accentTexture;
+        cardStyle.active.background = accentTexture;
+        bool clicked = GUI.Button(rect, "", cardStyle);
+
+        GUI.Label(new Rect(rect.x + 14f, rect.y + 10f, rect.width - 28f, 26f),
+            name, TextStyle(20, Color.white, true));
+
+        Texture2D image = Resources.Load<Texture2D>("Personajes/" + imageName);
+        if (image != null)
+            GUI.DrawTexture(new Rect(rect.x + 10f, rect.y + 42f,
+                rect.width - 20f, rect.height - 96f), image,
+                ScaleMode.ScaleToFit);
+
+        if (yellowTexture == null)
+            yellowTexture = SolidTexture(new Color(0.95f, 0.8f, 0.15f));
+        GUI.DrawTexture(new Rect(rect.x, rect.y + rect.height - 44f,
+            rect.width, 44f), yellowTexture);
+        GUIStyle priceStyle = TextStyle(22, Color.black, true);
+        priceStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(rect.x, rect.y + rect.height - 44f,
+            rect.width, 44f), bottomText, priceStyle);
+        return clicked;
+    }
+
     // Pantalla de personaje: inventario de personajes que ya tienes a la
     // izquierda, modelo al centro e historia a la derecha. Sin habilidades.
     private void DrawCharacter()
@@ -416,20 +449,21 @@ public class MainMenuController : MonoBehaviour
         // se agregan aqui conforme se desbloquean.
         float btnW = UiScale.Width * 0.22f;
         float y = UiScale.Height * 0.20f;
-        if (DrawCard(new Rect(margin, y, btnW, 92f),
-            CharacterCatalog.Selected == 0 ? "ELEGIDO" : "TUYO",
-            "Robert Smith", "Ciudadano", CharacterCatalog.Selected == 0))
+        if (DrawCharacterCard(new Rect(margin, y, btnW, 240f),
+            "Robert Smith", "robert-smith",
+            CharacterCatalog.Selected == 0 ? "ELEGIDO" : "EQUIPAR",
+            CharacterCatalog.Selected == 0))
         {
             CharacterCatalog.Selected = 0;
         }
         for (int i = 1; i < CharacterCatalog.Skins.Length; i++)
         {
             if (!CharacterCatalog.IsOwned(i)) continue;
-            y += 104f;
+            y += 256f;
             bool selected = CharacterCatalog.Selected == i;
-            if (DrawCard(new Rect(margin, y, btnW, 92f),
-                selected ? "ELEGIDO" : "TUYO",
-                CharacterCatalog.Skins[i].Name, "Personaje especial", selected))
+            if (DrawCharacterCard(new Rect(margin, y, btnW, 240f),
+                CharacterCatalog.Skins[i].Name, "esqueleto",
+                selected ? "ELEGIDO" : "EQUIPAR", selected))
             {
                 CharacterCatalog.Selected = i;
             }
@@ -504,9 +538,9 @@ public class MainMenuController : MonoBehaviour
         {
             if (CharacterCatalog.IsOwned(i)) continue;
             any = true;
-            if (DrawCard(new Rect(margin, y, cardW, 130f), "COMPRAR",
-                CharacterCatalog.Skins[i].Name,
-                CharacterCatalog.Skins[i].Price + " fichas", false))
+            if (DrawCharacterCard(new Rect(margin, y, cardW, 300f),
+                CharacterCatalog.Skins[i].Name, "esqueleto",
+                CharacterCatalog.Skins[i].Price + " FICHAS", false))
             {
                 CharacterCatalog.TryBuy(i);
             }
@@ -515,7 +549,7 @@ public class MainMenuController : MonoBehaviour
             GUI.Label(new Rect(margin, y, width, 30f),
                 "Ya tienes todos los personajes. Equipalos en Personaje.",
                 TextStyle(20, Color.white, false));
-        y += 160f;
+        y += 330f;
 
         if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
         {
