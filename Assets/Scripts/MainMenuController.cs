@@ -43,6 +43,8 @@ public class MainMenuController : MonoBehaviour
         Time.timeScale = 1f;
         menuCharacter = GameObject.Find("RobertSmith");
         if (menuCharacter != null) menuCharacter.SetActive(false);
+        menuSkeleton = GameObject.Find("Esqueleto");
+        if (menuSkeleton != null) menuSkeleton.SetActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         GameSettings.ApplyVolume();
@@ -89,6 +91,7 @@ public class MainMenuController : MonoBehaviour
 
     // Dibuja la pantalla actual del menu.
     private GameObject menuCharacter;
+    private GameObject menuSkeleton;
 
     private void OnGUI()
     {
@@ -96,12 +99,14 @@ public class MainMenuController : MonoBehaviour
 
         // El personaje solo se ve en menu principal y cambio de personaje.
         if (menuCharacter == null) menuCharacter = GameObject.Find("RobertSmith");
-        if (menuCharacter != null)
-        {
-            bool show = !isLoading && !sessionLoading &&
-                (screen == Screen.Main || screen == Screen.Character);
-            if (menuCharacter.activeSelf != show) menuCharacter.SetActive(show);
-        }
+        if (menuSkeleton == null) menuSkeleton = GameObject.Find("Esqueleto");
+        bool show = !isLoading && !sessionLoading &&
+            (screen == Screen.Main || screen == Screen.Character);
+        bool skeleton = CharacterCatalog.Selected == 1;
+        if (menuCharacter != null && menuCharacter.activeSelf != (show && !skeleton))
+            menuCharacter.SetActive(show && !skeleton);
+        if (menuSkeleton != null && menuSkeleton.activeSelf != (show && skeleton))
+            menuSkeleton.SetActive(show && skeleton);
 
         if (isLoading) { DrawLoading(); return; }
         if (sessionLoading) { DrawSessionLoading(); return; }
@@ -412,7 +417,8 @@ public class MainMenuController : MonoBehaviour
         float btnW = UiScale.Width * 0.22f;
         float y = UiScale.Height * 0.20f;
         if (DrawCard(new Rect(margin, y, btnW, 92f),
-            "ELEGIDO", "Robert Smith", "Ciudadano", true))
+            CharacterCatalog.Selected == 0 ? "ELEGIDO" : "TUYO",
+            "Robert Smith", "Ciudadano", CharacterCatalog.Selected == 0))
         {
             CharacterCatalog.Selected = 0;
         }
@@ -423,7 +429,7 @@ public class MainMenuController : MonoBehaviour
             bool selected = CharacterCatalog.Selected == i;
             if (DrawCard(new Rect(margin, y, btnW, 92f),
                 selected ? "ELEGIDO" : "TUYO",
-                CharacterCatalog.Skins[i].Name, "Ciudadano", selected))
+                CharacterCatalog.Skins[i].Name, "Personaje especial", selected))
             {
                 CharacterCatalog.Selected = i;
             }
@@ -434,14 +440,21 @@ public class MainMenuController : MonoBehaviour
         float iy = UiScale.Height * 0.20f;
         if (cardTexture != null)
             GUI.DrawTexture(new Rect(infoX, iy, infoW, 300f), cardTexture);
+        bool isSkeleton = CharacterCatalog.Selected == 1;
         GUI.Label(new Rect(infoX + 18f, iy + 14f, infoW - 36f, 34f),
-            "Robert Smith", TextStyle(26, Color.white, true));
+            isSkeleton ? "Esqueleto" : "Robert Smith",
+            TextStyle(26, Color.white, true));
         GUI.Label(new Rect(infoX + 18f, iy + 52f, infoW - 36f, 24f),
-            "Ciudadano de Cancun", TextStyle(17, new Color(1f, 0.75f, 0.75f), true));
+            isSkeleton ? "El que volvio" : "Ciudadano de Cancun",
+            TextStyle(17, new Color(1f, 0.75f, 0.75f), true));
         GUI.Label(new Rect(infoX + 18f, iy + 88f, infoW - 36f, 90f),
-            "Programador de dia, sobreviviente de noche. " +
-            "Cuando el pueblo cayo, tomo su mochila y salio a " +
-            "defender su calle ronda tras ronda.",
+            isSkeleton
+                ? "Nadie sabe de quien fueron estos huesos. " +
+                  "Solo se sabe que camina, apunta y no piensa " +
+                  "volver a la tumba."
+                : "Programador de dia, sobreviviente de noche. " +
+                  "Cuando el pueblo cayo, tomo su mochila y salio a " +
+                  "defender su calle ronda tras ronda.",
             TextStyle(15, new Color(0.85f, 0.85f, 0.85f), false));
         GUI.Label(new Rect(infoX + 18f, iy + 190f, infoW - 36f, 24f),
             "Rango: " + RankSystem.CurrentName, TextStyle(16, Color.white, false));
@@ -486,20 +499,23 @@ public class MainMenuController : MonoBehaviour
         y += 48f;
 
         float cardW = (width - 36f) / 4f;
-        for (int i = 0; i < CharacterCatalog.Skins.Length; i++)
+        bool any = false;
+        for (int i = 1; i < 2; i++)
         {
-            float x = margin + (i % 4) * (cardW + 12f);
-            float cy = y + (i / 4) * 142f;
-            bool owned = CharacterCatalog.IsOwned(i);
-            bool selected = CharacterCatalog.Selected == i;
-            string tag = selected ? "ELEGIDO" : owned ? "TUYO" : "PROXIMAMENTE";
-            string sub = selected ? "En uso" : owned ? "Toca para usar" : CharacterCatalog.Skins[i].Price + " fichas";
-            if (DrawCard(new Rect(x, cy, cardW, 130f), tag, CharacterCatalog.Skins[i].Name, sub, selected))
+            if (CharacterCatalog.IsOwned(i)) continue;
+            any = true;
+            if (DrawCard(new Rect(margin, y, cardW, 130f), "COMPRAR",
+                CharacterCatalog.Skins[i].Name,
+                CharacterCatalog.Skins[i].Price + " fichas", false))
             {
-                if (owned) CharacterCatalog.Selected = i; // Los demas: proximamente.
+                CharacterCatalog.TryBuy(i);
             }
         }
-        y += 3 * 142f + 12f;
+        if (!any)
+            GUI.Label(new Rect(margin, y, width, 30f),
+                "Ya tienes todos los personajes. Equipalos en Personaje.",
+                TextStyle(20, Color.white, false));
+        y += 160f;
 
         if (GUI.Button(new Rect(margin, y, 260f, 52f), "VOLVER"))
         {

@@ -18,6 +18,14 @@ public class ThirdPersonController : MonoBehaviour
     private void Start()
     {
         characterController = GetComponent<CharacterController>();
+        // Aspecto elegido en tienda: Robert Smith o Esqueleto.
+        Transform skeleton = transform.Find("Esqueleto");
+        if (CharacterCatalog.Selected == 1 && skeleton != null)
+        {
+            if (playerModel != null) playerModel.SetActive(false);
+            playerModel = skeleton.gameObject;
+        }
+        else if (skeleton != null) skeleton.gameObject.SetActive(false);
         if (playerModel != null)
         {
             modelAnimator = playerModel.GetComponentInChildren<Animator>();

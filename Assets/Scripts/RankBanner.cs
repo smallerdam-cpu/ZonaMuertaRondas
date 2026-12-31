@@ -23,13 +23,23 @@ public class RankBanner : MonoBehaviour
     private void Update()
     {
 #if UNITY_EDITOR
+        // Solo en el editor: F8 suma 100 fichas para pruebas.
+        if (Input.GetKeyDown(KeyCode.F8))
+        {
+            CharacterCatalog.AddTokens(100);
+            Debug.Log("Fichas de prueba: " + CharacterCatalog.Tokens);
+        }
         // Solo en el editor: F9 resetea rango y nivel a cero.
         if (Input.GetKeyDown(KeyCode.F9))
         {
             PlayerPrefs.DeleteKey("ZonaMuerta_PuntosPerfil");
             PlayerPrefs.SetInt("ZonaMuerta_UltimoRango", 0);
+            PlayerPrefs.DeleteKey("ZonaMuerta_Fichas");
+            PlayerPrefs.DeleteKey("ZonaMuerta_PersonajesComprados");
+            PlayerPrefs.DeleteKey("ZonaMuerta_PersonajeAspecto");
+            PlayerPrefs.DeleteKey("ZonaMuerta_DineroHistoria");
             PlayerPrefs.Save();
-            Debug.Log("Rango reseteado a Recluta, XP 0.");
+            Debug.Log("Perfil reseteado: XP, fichas y personajes a cero.");
         }
         // F10 prueba el aviso en el centro sin subir de rango.
         if (Input.GetKeyDown(KeyCode.F10))

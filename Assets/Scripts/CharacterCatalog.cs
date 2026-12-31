@@ -17,8 +17,8 @@ public static class CharacterCatalog
 
     public static readonly Skin[] Skins =
     {
-        new Skin { Name = "Recluta",    PrefabName = "npc_csl_00_character_01m_01", Price = 0 },
-        new Skin { Name = "Vecino",     PrefabName = "npc_csl_00_character_01m_02", Price = 50 },
+        new Skin { Name = "Robert Smith", PrefabName = "RobertSmith", Price = 0 },
+        new Skin { Name = "Esqueleto",  PrefabName = "Esqueleto", Price = 100 },
         new Skin { Name = "Repartidor", PrefabName = "npc_csl_00_character_01m_03", Price = 80 },
         new Skin { Name = "Enfermera",  PrefabName = "npc_csl_00_character_01f_01", Price = 100 },
         new Skin { Name = "Estudiante", PrefabName = "npc_csl_00_character_01f_02", Price = 130 },
