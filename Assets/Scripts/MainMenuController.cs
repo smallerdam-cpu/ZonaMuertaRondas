@@ -191,6 +191,10 @@ public class MainMenuController : MonoBehaviour
             screen = Screen.Credits;
         y += btnH + gap;
         if (DrawCard(new Rect(margin, y, btnW, btnH),
+            "", "Personaje", "Cambiar personaje", false))
+            screen = Screen.Character;
+        y += btnH + gap;
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
             "", "Salir", "Cerrar el juego", false))
             Application.Quit();
 
@@ -393,32 +397,62 @@ public class MainMenuController : MonoBehaviour
         return PlayerProfile.SelectedCharacter.ToString().ToUpper();
     }
 
-    // Ventana propia de personaje con los puntos del perfil.
+    // Pantalla de personaje: inventario de personajes que ya tienes a la
+    // izquierda, modelo al centro e historia a la derecha. Sin habilidades.
     private void DrawCharacter()
     {
-        float margin = UiScale.Width * 0.06f;
-        float width = UiScale.Width - margin * 2f;
-        float y = UiScale.Height * 0.10f;
-
-        GUI.Label(new Rect(margin, y, width, 42f),
+        float margin = UiScale.Width * 0.04f;
+        GUI.Label(new Rect(margin, UiScale.Height * 0.06f, 400f, 42f),
             "PERSONAJE", TextStyle(36, Color.white, true));
-        y += 56f;
-        GUI.Label(new Rect(margin, y, width, 28f),
-            "Puntos de tu perfil: " + PlayerProfile.ProfilePoints,
-            TextStyle(20, new Color(1f, 0.75f, 0.75f), true));
-        y += 48f;
 
-        float cardWidth = (width - 36f) / 3f;
-        float cardHeight = UiScale.Height * 0.42f;
-        DrawCharacterCard(CharacterType.Soldado, margin, y, cardWidth, cardHeight);
-        DrawCharacterCard(CharacterType.Explorador, margin + cardWidth + 18f, y, cardWidth, cardHeight);
-        DrawCharacterCard(CharacterType.Tanque, margin + (cardWidth + 18f) * 2f, y, cardWidth, cardHeight);
-        y += cardHeight + 24f;
-
-        if (GUI.Button(new Rect(margin, y, width, 60f), "VOLVER A OLEADAS"))
+        // Inventario: solo personajes propios. Los comprados con fichas
+        // se agregan aqui conforme se desbloquean.
+        float btnW = UiScale.Width * 0.22f;
+        float y = UiScale.Height * 0.20f;
+        if (DrawCard(new Rect(margin, y, btnW, 92f),
+            "ELEGIDO", "Robert Smith", "Ciudadano", true))
         {
-            screen = Screen.Waves;
+            CharacterCatalog.Selected = 0;
         }
+        for (int i = 1; i < CharacterCatalog.Skins.Length; i++)
+        {
+            if (!CharacterCatalog.IsOwned(i)) continue;
+            y += 104f;
+            bool selected = CharacterCatalog.Selected == i;
+            if (DrawCard(new Rect(margin, y, btnW, 92f),
+                selected ? "ELEGIDO" : "TUYO",
+                CharacterCatalog.Skins[i].Name, "Ciudadano", selected))
+            {
+                CharacterCatalog.Selected = i;
+            }
+        }
+
+        float infoX = UiScale.Width * 0.68f;
+        float infoW = UiScale.Width * 0.28f;
+        float iy = UiScale.Height * 0.20f;
+        if (cardTexture != null)
+            GUI.DrawTexture(new Rect(infoX, iy, infoW, 300f), cardTexture);
+        GUI.Label(new Rect(infoX + 18f, iy + 14f, infoW - 36f, 34f),
+            "Robert Smith", TextStyle(26, Color.white, true));
+        GUI.Label(new Rect(infoX + 18f, iy + 52f, infoW - 36f, 24f),
+            "Ciudadano de Cancun", TextStyle(17, new Color(1f, 0.75f, 0.75f), true));
+        GUI.Label(new Rect(infoX + 18f, iy + 88f, infoW - 36f, 90f),
+            "Programador de dia, sobreviviente de noche. " +
+            "Cuando el pueblo cayo, tomo su mochila y salio a " +
+            "defender su calle ronda tras ronda.",
+            TextStyle(15, new Color(0.85f, 0.85f, 0.85f), false));
+        GUI.Label(new Rect(infoX + 18f, iy + 190f, infoW - 36f, 24f),
+            "Rango: " + RankSystem.CurrentName, TextStyle(16, Color.white, false));
+        GUI.Label(new Rect(infoX + 18f, iy + 220f, infoW - 36f, 24f),
+            "XP: " + PlayerProfile.ProfilePoints.ToString("N0") +
+            "    Fichas: " + CharacterCatalog.Tokens,
+            TextStyle(16, Color.white, false));
+
+        if (GUI.Button(new Rect(margin, UiScale.Height * 0.88f, 240f, 54f), "VOLVER"))
+            screen = Screen.Main;
+        if (GUI.Button(new Rect(UiScale.Width * 0.68f, UiScale.Height * 0.88f,
+            UiScale.Width * 0.28f, 54f), "TIENDA DE PERSONAJES"))
+            screen = Screen.ProfileShop;
     }
 
     // Tarjeta de personaje dentro del menu de Oleadas.
