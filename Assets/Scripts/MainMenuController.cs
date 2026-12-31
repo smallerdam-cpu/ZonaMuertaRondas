@@ -86,9 +86,20 @@ public class MainMenuController : MonoBehaviour
     }
 
     // Dibuja la pantalla actual del menu.
+    private GameObject menuCharacter;
+
     private void OnGUI()
     {
         UiScale.Apply();
+
+        // El personaje solo se ve en menu principal y cambio de personaje.
+        if (menuCharacter == null) menuCharacter = GameObject.Find("RobertSmith");
+        if (menuCharacter != null)
+        {
+            bool show = !isLoading && !sessionLoading &&
+                (screen == Screen.Main || screen == Screen.Character);
+            if (menuCharacter.activeSelf != show) menuCharacter.SetActive(show);
+        }
 
         if (isLoading) { DrawLoading(); return; }
         if (sessionLoading) { DrawSessionLoading(); return; }
@@ -139,15 +150,12 @@ public class MainMenuController : MonoBehaviour
         return clicked;
     }
 
-    // Menu principal: Historia y Oleadas grandes, tres tarjetas abajo.
+    // Menu principal nuevo: personaje al centro, botones a la izquierda,
+    // fichas/puntos arriba en el panel y JUGAR grande abajo.
     private void DrawMain()
     {
-        float margin = UiScale.Width * 0.06f;
+        float margin = UiScale.Width * 0.04f;
         float width = UiScale.Width - margin * 2f;
-        float gap = 18f;
-        float cardWidth = (width - gap) * 0.5f;
-        float topY = UiScale.Height * 0.20f;
-        float bigHeight = UiScale.Height * 0.40f;
 
         DrawUserPanel(margin);
         GUI.Label(new Rect(margin + 330f, 28f, width * 0.4f, 40f),
@@ -158,47 +166,45 @@ public class MainMenuController : MonoBehaviour
         GUI.Label(new Rect(margin + width * 0.6f, 32f, width * 0.4f, 32f),
             "Historia: $" + storyMoney, userStyle);
 
-        // Historia: mundo abierto no lineal, todavia no disponible.
-        DrawCard(new Rect(margin, topY, cardWidth, bigHeight),
-            "PROXIMAMENTE", "Modo Historia",
-            "Mundo abierto - Crear y cargar partida", true);
+        float btnW = UiScale.Width * 0.24f;
+        float btnH = 64f;
+        float gap = 12f;
+        float y = UiScale.Height * 0.24f;
 
-        if (DrawCard(new Rect(margin + cardWidth + gap, topY, cardWidth, bigHeight),
-            "SUPERVIVENCIA", "Oleadas",
-            "Sobrevive la noche - Jefe cada 5 rondas", false))
-        {
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
+            "SUPERVIVENCIA", "Oleadas", "Jefe cada 5 rondas", true))
             screen = Screen.Waves;
-        }
-
-        float smallY = topY + bigHeight + gap;
-        float smallHeight = UiScale.Height * 0.24f;
-        float smallWidth = (width - gap * 3f) / 4f;
-
-        if (DrawCard(new Rect(margin, smallY, smallWidth, smallHeight),
-            "", "Configuracion", "Volumen y sensibilidad", false))
-        {
-            screen = Screen.Settings;
-        }
-
-        if (DrawCard(new Rect(margin + smallWidth + gap, smallY, smallWidth, smallHeight),
+        y += btnH + gap;
+        DrawCard(new Rect(margin, y, btnW, btnH),
+            "PROXIMAMENTE", "Modo Historia", "Mundo abierto", false);
+        y += btnH + gap;
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
             "NUEVO", "Tienda", "Personajes del perfil", false))
-        {
             screen = Screen.ProfileShop;
-        }
-
-        if (DrawCard(new Rect(margin + (smallWidth + gap) * 2f, smallY, smallWidth, smallHeight),
+        y += btnH + gap;
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
+            "", "Configuracion", "Volumen y sensibilidad", false))
+            screen = Screen.Settings;
+        y += btnH + gap;
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
             "", "Creditos", "Quien hizo el juego", false))
-        {
             screen = Screen.Credits;
-        }
-
-        if (DrawCard(new Rect(margin + (smallWidth + gap) * 3f, smallY, smallWidth, smallHeight),
+        y += btnH + gap;
+        if (DrawCard(new Rect(margin, y, btnW, btnH),
             "", "Salir", "Cerrar el juego", false))
-        {
             Application.Quit();
-        }
-    }
 
+        // Nombre del personaje bajo el modelo del centro.
+        GUIStyle nameStyle = TextStyle(22, Color.white, true);
+        nameStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.86f,
+            UiScale.Width * 0.24f, 30f), "Robert Smith", nameStyle);
+
+        if (DrawCard(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.90f,
+            UiScale.Width * 0.24f, 58f),
+            "", "JUGAR", "Oleadas", true))
+            screen = Screen.Waves;
+    }
 
     // Panel de usuario arriba a la izquierda: rango, XP y fichas.
     private void DrawUserPanel(float margin)
