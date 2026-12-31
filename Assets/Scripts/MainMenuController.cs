@@ -166,13 +166,12 @@ public class MainMenuController : MonoBehaviour
         float width = UiScale.Width - margin * 2f;
 
         DrawUserPanel(margin);
-        GUI.Label(new Rect(margin + 330f, 28f, width * 0.4f, 40f),
+        GUI.Label(new Rect(margin + 270f, 22f, width * 0.4f, 40f),
             "ZONA MUERTA", TextStyle(34, Color.white, true));
         int storyMoney = PlayerPrefs.GetInt("ZonaMuerta_DineroHistoria", 0);
         GUIStyle userStyle = TextStyle(19, Color.white, true);
         userStyle.alignment = TextAnchor.MiddleRight;
-        GUI.Label(new Rect(margin + width * 0.6f, 32f, width * 0.4f, 32f),
-            "Historia: $" + storyMoney, userStyle);
+
 
         float btnW = UiScale.Width * 0.24f;
         float btnH = 64f;
@@ -191,10 +190,6 @@ public class MainMenuController : MonoBehaviour
             screen = Screen.ProfileShop;
         y += btnH + gap;
         if (DrawCard(new Rect(margin, y, btnW, btnH),
-            "", "Configuracion", "Volumen y sensibilidad", false))
-            screen = Screen.Settings;
-        y += btnH + gap;
-        if (DrawCard(new Rect(margin, y, btnW, btnH),
             "", "Creditos", "Quien hizo el juego", false))
             screen = Screen.Credits;
         y += btnH + gap;
@@ -210,7 +205,7 @@ public class MainMenuController : MonoBehaviour
         GUIStyle nameStyle = TextStyle(22, Color.white, true);
         nameStyle.alignment = TextAnchor.MiddleCenter;
         GUI.Label(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.86f,
-            UiScale.Width * 0.24f, 30f), "Robert Smith", nameStyle);
+            UiScale.Width * 0.24f, 30f), CharacterCatalog.Skins[CharacterCatalog.Selected].Name, nameStyle);
 
         if (DrawCard(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.90f,
             UiScale.Width * 0.24f, 58f),
@@ -224,31 +219,29 @@ public class MainMenuController : MonoBehaviour
         string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
         int rank = RankSystem.CurrentIndex;
         Texture2D icon = Resources.Load<Texture2D>("rangos/rango-" + rank.ToString("00"));
-        Rect panel = new Rect(margin, 16f, 310f, 132f);
+        Rect panel = new Rect(margin, 14f, 250f, 56f);
         if (cardTexture != null) GUI.DrawTexture(panel, cardTexture);
-        if (icon != null) GUI.DrawTexture(new Rect(margin + 10f, 24f, 60f, 60f), icon);
-        GUI.Label(new Rect(margin + 80f, 20f, 220f, 24f), user, TextStyle(18, Color.white, true));
-        GUI.Label(new Rect(margin + 80f, 44f, 220f, 20f), RankSystem.CurrentName,
-            TextStyle(13, new Color(0.85f, 0.85f, 0.85f), false));
+        if (icon != null) GUI.DrawTexture(new Rect(margin + 8f, 20f, 44f, 44f), icon);
+        GUI.Label(new Rect(margin + 60f, 18f, 180f, 22f), user,
+            TextStyle(17, Color.white, true));
         int xp = PlayerProfile.ProfilePoints;
         int req = RankSystem.RequiredAt(rank);
         int next = rank + 1 < RankSystem.Count ? RankSystem.RequiredAt(rank + 1) : req;
         float progress = next > req ? Mathf.Clamp01((float)(xp - req) / (next - req)) : 1f;
-        GUI.DrawTexture(new Rect(margin + 80f, 68f, 170f, 13f),
-            cardTexture);
-        GUI.DrawTexture(new Rect(margin + 80f, 68f, 170f * progress, 13f),
-            accentTexture);
-        GUI.Label(new Rect(margin + 254f, 64f, 52f, 20f), "Nv " + (rank + 1),
-            TextStyle(13, Color.white, true));
-        string nextText = rank + 1 < RankSystem.Count
-            ? "Siguiente: " + RankSystem.NameAt(rank + 1) + "  " +
-              xp.ToString("N0") + " / " + next.ToString("N0") + " XP"
-            : "Rango maximo";
-        GUI.Label(new Rect(margin + 12f, 96f, 290f, 20f), nextText,
-            TextStyle(12, new Color(0.75f, 0.75f, 0.8f), false));
-        GUI.Label(new Rect(margin + 12f, 114f, 290f, 20f),
+        if (yellowTexture == null)
+            yellowTexture = SolidTexture(new Color(0.95f, 0.8f, 0.15f));
+        GUI.DrawTexture(new Rect(margin + 60f, 46f, 130f, 10f), cardTexture);
+        GUI.DrawTexture(new Rect(margin + 60f, 46f, 130f * progress, 10f), yellowTexture);
+        GUI.Label(new Rect(margin + 196f, 40f, 52f, 20f), "Nv " + (rank + 1),
+            TextStyle(14, Color.white, true));
+        float right = UiScale.Width - margin;
+        GUIStyle topStyle = TextStyle(19, Color.white, true);
+        topStyle.alignment = TextAnchor.MiddleRight;
+        GUI.Label(new Rect(right - 480f, 20f, 360f, 32f),
             "XP " + xp.ToString("N0") + "    Fichas " + CharacterCatalog.Tokens,
-            TextStyle(13, new Color(0.85f, 0.85f, 0.85f), false));
+            topStyle);
+        if (GUI.Button(new Rect(right - 110f, 16f, 110f, 44f), "AJUSTES"))
+            screen = Screen.Settings;
     }
 
     // Intro: logo Infrared y logo del juego con fundido, clic para saltar.
@@ -442,14 +435,15 @@ public class MainMenuController : MonoBehaviour
     private void DrawCharacter()
     {
         float margin = UiScale.Width * 0.04f;
-        GUI.Label(new Rect(margin, UiScale.Height * 0.06f, 400f, 42f),
-            "PERSONAJE", TextStyle(36, Color.white, true));
+        DrawUserPanel(margin);
+        GUI.Label(new Rect(margin, UiScale.Height * 0.11f, 400f, 42f),
+            "PERSONAJE", TextStyle(32, Color.white, true));
 
         // Inventario: solo personajes propios. Los comprados con fichas
         // se agregan aqui conforme se desbloquean.
-        float btnW = UiScale.Width * 0.22f;
-        float y = UiScale.Height * 0.20f;
-        if (DrawCharacterCard(new Rect(margin, y, btnW, 240f),
+        float btnW = UiScale.Width * 0.15f;
+        float y = UiScale.Height * 0.19f;
+        if (DrawCharacterCard(new Rect(margin, y, btnW, 190f),
             "Robert Smith", "robert-smith",
             CharacterCatalog.Selected == 0 ? "ELEGIDO" : "EQUIPAR",
             CharacterCatalog.Selected == 0))
@@ -459,9 +453,9 @@ public class MainMenuController : MonoBehaviour
         for (int i = 1; i < CharacterCatalog.Skins.Length; i++)
         {
             if (!CharacterCatalog.IsOwned(i)) continue;
-            y += 256f;
+            y += 202f;
             bool selected = CharacterCatalog.Selected == i;
-            if (DrawCharacterCard(new Rect(margin, y, btnW, 240f),
+            if (DrawCharacterCard(new Rect(margin, y, btnW, 190f),
                 CharacterCatalog.Skins[i].Name, "esqueleto",
                 selected ? "ELEGIDO" : "EQUIPAR", selected))
             {
@@ -524,6 +518,8 @@ public class MainMenuController : MonoBehaviour
         float width = UiScale.Width - margin * 2f;
         float y = UiScale.Height * 0.08f;
 
+        DrawUserPanel(margin);
+        y += 64f;
         GUI.Label(new Rect(margin, y, width, 42f),
             "TIENDA DE PERSONAJES", TextStyle(36, Color.white, true));
         y += 56f;
