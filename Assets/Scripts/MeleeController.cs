@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -75,18 +76,19 @@ public class MeleeController : MonoBehaviour
         forward.Normalize();
 
         Collider[] hits = Physics.OverlapSphere(origin, range);
+        HashSet<ZombieController> pushedZombies = new HashSet<ZombieController>();
         foreach (Collider col in hits)
         {
             if (col.transform.IsChildOf(transform)) continue;
-            if (col.GetComponentInParent<IDamageable>() == null) continue;
-            if (col.GetComponentInParent<PlayerHealth>() != null) continue;
+            ZombieController zombieCtrl = col.GetComponentInParent<ZombieController>();
+            if (zombieCtrl == null || !pushedZombies.Add(zombieCtrl)) continue;
 
             Vector3 toTarget = col.transform.position - transform.position;
             toTarget.y = 0f;
             if (toTarget.magnitude > 0.1f &&
                 Vector3.Angle(forward, toTarget) > 70f) continue;
 
-            Transform zombie = col.transform.root;
+            Transform zombie = zombieCtrl.transform;
             Vector3 pushed = zombie.position + forward * pushForce;
             NavMeshAgent agent = zombie.GetComponent<NavMeshAgent>();
             if (agent != null && agent.isOnNavMesh) agent.Warp(pushed);

@@ -332,7 +332,7 @@ public class MainMenuController : MonoBehaviour
             mapNames[map], TextStyle(30, Color.white, true));
         GUI.Label(new Rect(mapRect.x + 18f, mapRect.y + mapHeight - 38f, mapWidth - 90f, 26f),
             mapDescs[map], TextStyle(15, new Color(0.85f, 0.85f, 0.9f), false));
-        Texture2D mapImage = Resources.Load<Texture2D>(map == 0 ? "Mapas/pueblo" : "Mapas/contenedores");
+        Texture2D mapImage = map >= 2 ? null : Resources.Load<Texture2D>(map == 0 ? "Mapas/pueblo" : "Mapas/contenedores");
         if (mapImage != null)
             GUI.DrawTexture(new Rect(mapRect.x + 8f, mapRect.y + 38f,
                 mapRect.width - 16f, mapRect.height - 118f), mapImage, ScaleMode.ScaleAndCrop);
@@ -623,6 +623,10 @@ public class MainMenuController : MonoBehaviour
             "R - Recargar\n" +
             "1-5 o ruedita - Barra de espacios\n" +
             "E o B - Maquina expendedora\n" +
+            "Q - Empujar zombie\n" +
+            "V - Primera / tercera persona\n" +
+            "T - Linterna\n" +
+            "F - Admirar arma\n" +
             "Esc o P - Pausa";
 
         GUI.Label(new Rect(margin, y, 700f, 330f), controls, TextStyle(20, Color.white, false));
@@ -681,7 +685,7 @@ public class MainMenuController : MonoBehaviour
         GUIStyle infoStyle = TextStyle(20, new Color(0.85f, 0.85f, 0.9f), false);
         infoStyle.alignment = TextAnchor.MiddleCenter;
         GUI.Label(new Rect(0f, centerY - 68f, UiScale.Width, 30f),
-            "Oleadas - Pueblo - " + difficulties[Difficulty] + " - " + selected.DisplayName,
+            "Oleadas - " + (PlayerPrefs.GetInt("ZonaMuerta_Mapa", 0) == 1 ? "Contenedores" : "Pueblo") + " - " + difficulties[Difficulty] + " - " + selected.DisplayName,
             infoStyle);
 
         float barWidth = Mathf.Min(560f, UiScale.Width * 0.7f);

@@ -47,7 +47,7 @@ public class ThirdPersonController : MonoBehaviour
     // V alterna la vista; la animacion sigue la velocidad real.
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.V)) SetThirdPerson(!thirdPerson);
+        if (Input.GetKeyDown(KeyCode.V) && Time.timeScale > 0f && Cursor.lockState == CursorLockMode.Locked) SetThirdPerson(!thirdPerson);
         if (thirdPerson && modelAnimator != null && characterController != null)
         {
             float speed = new Vector3(characterController.velocity.x, 0f,
@@ -61,11 +61,7 @@ public class ThirdPersonController : MonoBehaviour
     private void LateUpdate()
     {
         if (cameraTransform == null) return;
-        if (!thirdPerson)
-        {
-            cameraTransform.localPosition = new Vector3(0f, 1.7f, 0f);
-            return;
-        }
+        if (!thirdPerson) return; // Agachado y balanceo mandan en 1ra persona.
         // Tercera persona con colision: si hay casa detras, acerca la camara.
         Vector3 head = transform.position + Vector3.up * 1.85f;
         Vector3 desired = transform.TransformPoint(new Vector3(0.55f, 1.85f, -3.2f));

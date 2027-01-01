@@ -333,7 +333,7 @@ public class WeaponController : MonoBehaviour
             Vector3 endPoint = closestHit.HasValue
                 ? closestHit.Value.point
                 : cameraTransform.position + direction * currentWeapon.Stats.Range;
-            ShowTracer(ray.GetPoint(3.4f), endPoint);
+            ShowTracer(ray.GetPoint(Mathf.Min(3.4f, Vector3.Distance(ray.origin, endPoint) * 0.5f)), endPoint);
 
             if (closestHit.HasValue)
             {

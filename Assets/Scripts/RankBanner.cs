@@ -63,19 +63,20 @@ public class RankBanner : MonoBehaviour
     // Dibuja el aviso centrado arriba.
     private void OnGUI()
     {
+        UiScale.Apply();
         if (rankName == null || Time.unscaledTime > hideAt) return;
         if (titleStyle == null)
         {
             titleStyle = new GUIStyle(GUI.skin.label)
             { alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold };
             titleStyle.normal.textColor = Color.white;
-            rankStyle = new GUIStyle(titleStyle) { fontSize = 30 };
+            rankStyle = new GUIStyle(titleStyle) { fontSize = 20 };
             rankStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
         }
         // Centro de pantalla: solo icono del rango y su nombre abajo.
-        float w = 300f, x = (Screen.width - w) / 2f;
-        float y = Screen.height * 0.36f;
-        if (icon != null) GUI.DrawTexture(new Rect(x + w / 2f - 48f, y, 96f, 96f), icon);
-        GUI.Label(new Rect(x, y + 100f, w, 40f), rankName, rankStyle);
+        float w = 220f, x = (UiScale.Width - w) / 2f;
+        float y = UiScale.Height * 0.16f;
+        if (icon != null) GUI.DrawTexture(new Rect(x + w / 2f - 29f, y, 58f, 58f), icon);
+        GUI.Label(new Rect(x, y + 62f, w, 30f), rankName, rankStyle);
     }
 }

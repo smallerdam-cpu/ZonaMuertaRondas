@@ -25,6 +25,9 @@ public class CameraEffects : MonoBehaviour
         if (moving) bobTime += Time.deltaTime * 9f;
         float bobY = moving ? Mathf.Sin(bobTime) * 0.035f : 0f;
         float bobX = moving ? Mathf.Cos(bobTime * 0.5f) * 0.025f : 0f;
+        PlayerController player = GetComponentInParent<PlayerController>();
+        float targetY = player != null && player.IsCrouching ? 1f : 1.7f;
+        basePosition.y = Mathf.Lerp(basePosition.y, targetY, Time.deltaTime * 10f);
         transform.localPosition = basePosition + new Vector3(bobX, bobY, 0f);
 
         // El arma va en su propia camara: balanceo directo en ArmaVista.

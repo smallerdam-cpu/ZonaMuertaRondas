@@ -73,6 +73,7 @@ public class KillMedals : MonoBehaviour
     // Dibuja a la izquierda, a media altura de la camara.
     private void OnGUI()
     {
+        UiScale.Apply();
         if (current == null) return;
         if (style == null)
         {

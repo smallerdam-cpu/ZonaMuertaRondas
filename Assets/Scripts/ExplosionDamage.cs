@@ -5,7 +5,6 @@ using UnityEngine;
 // No va en ningun GameObject.
 public static class ExplosionDamage
 {
-    private static readonly HashSet<IDamageable> alreadyHit = new HashSet<IDamageable>();
 
     // Aplica dano con caida por distancia a zombies, tambores, carros y jugador.
     // Cada objetivo recibe dano una sola vez aunque tenga varios colliders.
@@ -14,7 +13,7 @@ public static class ExplosionDamage
         if (radius <= 0f || maxDamage <= 0f) return;
 
         KillMedals.LastExplosionTime = Time.time;
-        alreadyHit.Clear();
+        HashSet<IDamageable> alreadyHit = new HashSet<IDamageable>();
         Collider[] hits = Physics.OverlapSphere(center, radius);
         foreach (Collider hit in hits)
         {
@@ -29,6 +28,5 @@ public static class ExplosionDamage
                 damageable.TakeDamage(damage, hitPoint, false);
             }
         }
-        alreadyHit.Clear();
     }
 }
