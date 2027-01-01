@@ -147,13 +147,14 @@ public class MainMenuController : MonoBehaviour
         bool clicked = GUI.Button(rect, "", cardStyle);
 
         // En tarjetas bajas el titulo va bajo la etiqueta; en altas, abajo.
-        float titleY = rect.height < 140f ? rect.y + 34f : rect.y + rect.height - 74f;
-        GUI.Label(new Rect(rect.x + 18f, rect.y + 12f, rect.width - 36f, 22f),
-            tag, TextStyle(14, new Color(1f, 0.75f, 0.75f), true));
-        GUI.Label(new Rect(rect.x + 18f, titleY, rect.width - 36f, 36f),
-            title, TextStyle(rect.height < 140f ? 25 : 30, Color.white, true));
-        GUI.Label(new Rect(rect.x + 18f, titleY + 36f, rect.width - 36f, 26f),
-            subtitle, TextStyle(15, new Color(0.75f, 0.75f, 0.8f), false));
+        bool compact = rect.height < 140f;
+        float titleY = compact ? rect.y + 24f : rect.y + rect.height - 74f;
+        GUI.Label(new Rect(rect.x + 18f, rect.y + 6f, rect.width - 36f, 20f),
+            tag, TextStyle(13, new Color(1f, 0.75f, 0.75f), true));
+        GUI.Label(new Rect(rect.x + 18f, titleY, rect.width - 36f, 30f),
+            title, TextStyle(compact ? 23 : 30, Color.white, true));
+        GUI.Label(new Rect(rect.x + 18f, titleY + 30f, rect.width - 36f, 22f),
+            subtitle, TextStyle(14, new Color(0.75f, 0.75f, 0.8f), false));
 
         return clicked;
     }
@@ -174,7 +175,7 @@ public class MainMenuController : MonoBehaviour
 
 
         float btnW = UiScale.Width * 0.24f;
-        float btnH = 64f;
+        float btnH = 78f;
         float gap = 12f;
         float y = UiScale.Height * 0.24f;
 
@@ -201,14 +202,9 @@ public class MainMenuController : MonoBehaviour
             "", "Salir", "Cerrar el juego", false))
             Application.Quit();
 
-        // Nombre del personaje bajo el modelo del centro.
-        GUIStyle nameStyle = TextStyle(22, Color.white, true);
-        nameStyle.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.86f,
-            UiScale.Width * 0.24f, 30f), CharacterCatalog.Skins[CharacterCatalog.Selected].Name, nameStyle);
 
-        if (DrawCard(new Rect(UiScale.Width * 0.38f, UiScale.Height * 0.90f,
-            UiScale.Width * 0.24f, 58f),
+        if (DrawCard(new Rect(UiScale.Width * 0.70f, UiScale.Height * 0.88f,
+            UiScale.Width * 0.24f, 78f),
             "", "JUGAR", "Oleadas", true))
             screen = Screen.Waves;
     }
@@ -395,7 +391,7 @@ public class MainMenuController : MonoBehaviour
 
     private string SelectedCharacterName()
     {
-        return PlayerProfile.SelectedCharacter.ToString().ToUpper();
+        return CharacterCatalog.Skins[CharacterCatalog.Selected].Name;
     }
 
 
@@ -788,6 +784,25 @@ public class MainMenuController : MonoBehaviour
         {
             loginCreateMode = false;
             loginMessage = "";
+        }
+        y += 58f;
+
+        // Invitado sin cuenta y borrado de cuenta local si olvido la clave.
+        if (GUI.Button(new Rect(x, y, tabWidth, 44f), "Entrar como invitado", tabStyle))
+        {
+            if (!PlayerPrefs.HasKey("ZonaMuerta_Usuario"))
+                PlayerPrefs.SetString("ZonaMuerta_Usuario", "Invitado");
+            PlayerPrefs.Save();
+            StartCoroutine(SessionLoadingRoutine());
+        }
+        if (hasAccount && GUI.Button(new Rect(x + tabWidth + 14f, y, tabWidth, 44f),
+            "Borrar cuenta local", tabStyle))
+        {
+            PlayerPrefs.DeleteKey("ZonaMuerta_Usuario");
+            PlayerPrefs.DeleteKey("ZonaMuerta_ClaveHash");
+            PlayerPrefs.Save();
+            loginCreateMode = true;
+            loginMessage = "Cuenta borrada. Crea una nueva.";
         }
         y += 58f;
 
