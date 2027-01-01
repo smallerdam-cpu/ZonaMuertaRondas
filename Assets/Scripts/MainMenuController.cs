@@ -212,7 +212,7 @@ public class MainMenuController : MonoBehaviour
     // Panel de usuario arriba a la izquierda: rango, XP y fichas.
     private void DrawUserPanel(float margin)
     {
-        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
+        string user = PlayerPrefs.GetInt("ZonaMuerta_Invitado", 0) == 1 ? "Invitado" : PlayerPrefs.GetString("ZonaMuerta_Usuario", "Invitado");
         int rank = RankSystem.CurrentIndex;
         Texture2D icon = Resources.Load<Texture2D>("rangos/rango-" + rank.ToString("00"));
         Rect panel = new Rect(margin, 14f, 250f, 56f);
@@ -586,6 +586,13 @@ public class MainMenuController : MonoBehaviour
         }
         y += 70f;
 
+        bool fullscreen = GUI.Toggle(new Rect(margin, y, 28f, 28f),
+            UnityEngine.Screen.fullScreen, "");
+        GUI.Label(new Rect(margin + 38f, y, width - 38f, 28f),
+            "Pantalla completa", TextStyle(20, Color.white, false));
+        if (fullscreen != UnityEngine.Screen.fullScreen) UnityEngine.Screen.fullScreen = fullscreen;
+        y += 56f;
+
         if (GUI.Button(new Rect(margin, y, 260f, 52f), "CONTROLES"))
         {
             screen = Screen.Controls;
@@ -790,8 +797,7 @@ public class MainMenuController : MonoBehaviour
         // Invitado sin cuenta y borrado de cuenta local si olvido la clave.
         if (GUI.Button(new Rect(x, y, tabWidth, 44f), "Entrar como invitado", tabStyle))
         {
-            if (!PlayerPrefs.HasKey("ZonaMuerta_Usuario"))
-                PlayerPrefs.SetString("ZonaMuerta_Usuario", "Invitado");
+            PlayerPrefs.SetInt("ZonaMuerta_Invitado", 1);
             PlayerPrefs.Save();
             StartCoroutine(SessionLoadingRoutine());
         }
@@ -853,6 +859,8 @@ public class MainMenuController : MonoBehaviour
             PlayerPrefs.Save();
         }
 
+        PlayerPrefs.SetInt("ZonaMuerta_Invitado", 0);
+        PlayerPrefs.Save();
         loginPassword = "";
         loginMessage = "";
         StartCoroutine(SessionLoadingRoutine());
@@ -892,7 +900,7 @@ public class MainMenuController : MonoBehaviour
     private void DrawSessionLoading()
     {
         float centerY = UiScale.Height * 0.5f;
-        string user = PlayerPrefs.GetString("ZonaMuerta_Usuario", "");
+        string user = PlayerPrefs.GetInt("ZonaMuerta_Invitado", 0) == 1 ? "Invitado" : PlayerPrefs.GetString("ZonaMuerta_Usuario", "");
 
         GUIStyle headingStyle = TextStyle(36, Color.white, true);
         headingStyle.alignment = TextAnchor.MiddleCenter;

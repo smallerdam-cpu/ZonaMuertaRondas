@@ -403,6 +403,12 @@ public class GameManager : MonoBehaviour
             if (playerController != null)
                 playerController.MouseSensitivity = newSensitivity;
         }
+        sliderY += 46f;
+        bool fullscreen = GUI.Toggle(new Rect(sliderX, sliderY, 28f, 28f),
+            UnityEngine.Screen.fullScreen, "");
+        GUI.Label(new Rect(sliderX + 38f, sliderY, sliderWidth - 38f, 28f),
+            "Pantalla completa", pauseLabelStyle);
+        if (fullscreen != UnityEngine.Screen.fullScreen) UnityEngine.Screen.fullScreen = fullscreen;
 
         float smallY = topY + bigHeight + gap;
         float smallHeight = UiScale.Height * 0.22f;
